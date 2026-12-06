@@ -4,7 +4,6 @@ if (window.Telegram && window.Telegram.WebApp) {
   app.ready();
   app.expand();
   
-  // Передаем реальную высоту экрана в CSS (фикс для Android)
   const setHeight = () => {
     document.documentElement.style.setProperty('--tg-viewport-stable-height', app.viewportStableHeight + 'px');
   };
@@ -24,8 +23,7 @@ function hideSplash() {
 setTimeout(hideSplash, 1500);
 window.addEventListener('DOMContentLoaded', () => { setTimeout(hideSplash, 800); });
 
-
-// --- ПЕРЕМЕННЫЕ И СЛУЖЕБНЫЕ ФУНКЦИИ ---
+// --- ПЕРЕМЕННЫЕ ---
 let view = 'home'; 
 let activeCaseId = null;
 let activeLectureId = null; 
@@ -40,21 +38,15 @@ let soundEnabled = localStorage.getItem('cabinet_sound') !== 'false';
 let hasSubscription = localStorage.getItem('sub_active') === '1';
 const TRIAL_CASE_ID = 'maniac'; 
 
-function canVoice(caseId) {
-  return hasSubscription || caseId === TRIAL_CASE_ID;
-}
+function canVoice(caseId) { return hasSubscription || caseId === TRIAL_CASE_ID; }
 
 function speak(text, gender) {
   if (!soundEnabled || !('speechSynthesis' in window)) return;
   const ru = speechSynthesis.getVoices().filter(v => v.lang.toLowerCase().startsWith('ru'));
   if (!ru.length) return;
-
   speechSynthesis.cancel(); 
   const u = new SpeechSynthesisUtterance(text);
-  u.lang = 'ru-RU';
-  u.volume = 0.9;
-  u.rate = 0.95;
-
+  u.lang = 'ru-RU'; u.volume = 0.9; u.rate = 0.95;
   if (gender === 'male') {
     const male = ru.find(v => /pavel|yuri|maxim|male/i.test(v.name));
     if (male) u.voice = male; else u.pitch = 0.6;
@@ -65,9 +57,7 @@ function speak(text, gender) {
   speechSynthesis.speak(u);
 }
 
-if ('speechSynthesis' in window) {
-  speechSynthesis.onvoiceschanged = () => speechSynthesis.getVoices();
-}
+if ('speechSynthesis' in window) { speechSynthesis.onvoiceschanged = () => speechSynthesis.getVoices(); }
 
 let audioCtx = null;
 const bgMusic = new Audio('bg_music.mp3');
@@ -165,11 +155,9 @@ function resetAllProgress() {
   if(confirm("Вы уверены, что хотите полностью сбросить весь прогресс, дела и навыки?")) { localStorage.clear(); location.reload(); }
 }
 
-// --- ДОСТИЖЕНИЯ ---
 function checkAchievements() {
   let unlocked = JSON.parse(localStorage.getItem('cabinet_achievements') || '[]');
   let newUnlocked = false;
-  
   const completedCases = JSON.parse(localStorage.getItem('cabinet_completed_cases') || '[]');
   const completedLectures = JSON.parse(localStorage.getItem('cabinet_completed_lectures') || '[]');
   const skills = getSkills();
@@ -196,8 +184,7 @@ function checkAchievements() {
   
   if (newUnlocked) {
     localStorage.setItem('cabinet_achievements', JSON.stringify(unlocked));
-    playSound('success');
-    vibrate('success');
+    playSound('success'); vibrate('success');
   }
 }
 
@@ -227,11 +214,7 @@ function closeAchievementPopup() {
   const overlay = document.querySelector('.achievement-overlay');
   if (overlay) overlay.remove();
   achievementQueue.shift();
-  if (achievementQueue.length > 0) {
-    setTimeout(showNextAchievement, 300);
-  } else {
-    render();
-  }
+  if (achievementQueue.length > 0) { setTimeout(showNextAchievement, 300); } else { render(); }
 }
 
 const root = document.getElementById('app');
@@ -262,9 +245,7 @@ function render() {
   else if (view === 'case') activeCaseId ? renderCase() : renderCaseMenu();
   else if (view === 'stats') renderStats();
 
-  setTimeout(() => {
-    if (achievementQueue.length > 0) showNextAchievement();
-  }, 500);
+  setTimeout(() => { if (achievementQueue.length > 0) showNextAchievement(); }, 500);
 }
 
 function goHome() { playSound('click'); speechSynthesis.cancel(); view = 'home'; activeCaseId = null; activeLectureId = null; resetCase(); render(); }
@@ -318,8 +299,12 @@ function renderHome() {
 
   root.innerHTML = `
     <div class="menu-grid">
-      <button id="btn-case-menu" class="menu-card"><strong>Приём</strong><span>Выбрать дело</span></button>
-      <button id="btn-study" class="menu-card"><strong>Изучаю</strong><span>Лекции и теория</span></button>
+      <div class="menu-card" ontouchend="openCaseMenu()" onclick="openCaseMenu()">
+        <strong>Приём</strong><span>Выбрать дело</span>
+      </div>
+      <div class="menu-card" ontouchend="openStudy()" onclick="openStudy()">
+        <strong>Изучаю</strong><span>Лекции и теория</span>
+      </div>
     </div>
     <div class="card" style="margin-top: 16px;">
       <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 12px;">
@@ -344,10 +329,6 @@ function renderHome() {
       <div style="font-size: 12px; color: #d0dac9; line-height: 1.5; font-style: italic;">«${tip}»</div>
     </div>
   `;
-
-  // Программная привязка (фикс для Android)
-  document.getElementById('btn-case-menu').addEventListener('click', openCaseMenu);
-  document.getElementById('btn-study').addEventListener('click', openStudy);
 }
 
 function renderCaseMenu() {
@@ -554,9 +535,7 @@ function ask(qid) {
   state.history.push({ q: q.text, a: q.answer, clue: q.clue });
   state.currentStepAsked += 1;
 
-  if (canVoice(activeCaseId)) {
-    speak(q.answer, CASES[activeCaseId].gender);
-  }
+  if (canVoice(activeCaseId)) { speak(q.answer, CASES[activeCaseId].gender); }
 
   let allowedTries = step.questions.filter(question => question.clue !== null).length;
   if (allowedTries === 0) allowedTries = 1;
