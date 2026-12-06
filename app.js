@@ -1,8 +1,12 @@
-// --- ИНИЦИАЛИЗАЦИЯ TELEGRAM И ЗАЩИТА ОТ ЗАВИСАНИЯ ---
+// --- ФИКС ДЛЯ ANDROID (ВЫСОТА, СВАЙПЫ И БЛОКИРОВКА) ---
 if (window.Telegram && window.Telegram.WebApp) {
   const app = window.Telegram.WebApp;
   app.ready();
   app.expand();
+  
+  if (app.disableVerticalSwipes) {
+    app.disableVerticalSwipes(); // Отключаем свайп вниз
+  }
   
   const setHeight = () => {
     document.documentElement.style.setProperty('--tg-viewport-stable-height', app.viewportStableHeight + 'px');
@@ -11,15 +15,21 @@ if (window.Telegram && window.Telegram.WebApp) {
   app.onEvent('viewportChanged', setHeight);
 }
 
+// Блокируем скролл за пределами контента
+window.addEventListener('touchmove', function(event) {
+  if (!event.target.closest('.app-content')) {
+    event.preventDefault();
+  }
+}, { passive: false });
+
+// --- ЗАЩИТА ОТ ЗАВИСАНИЯ ПРЕЛОАДЕРА ---
 function hideSplash() {
   const splash = document.getElementById('splash-screen');
   if (splash) {
     splash.style.display = 'none';
-    splash.style.pointerEvents = 'none';
     splash.remove();
   }
 }
-
 setTimeout(hideSplash, 1500);
 window.addEventListener('DOMContentLoaded', () => { setTimeout(hideSplash, 800); });
 
@@ -38,6 +48,7 @@ let soundEnabled = localStorage.getItem('cabinet_sound') !== 'false';
 let hasSubscription = localStorage.getItem('sub_active') === '1';
 const TRIAL_CASE_ID = 'maniac'; 
 
+// --- ЗВУК И ОЗВУЧКА ---
 function canVoice(caseId) { return hasSubscription || caseId === TRIAL_CASE_ID; }
 
 function speak(text, gender) {
@@ -299,10 +310,10 @@ function renderHome() {
 
   root.innerHTML = `
     <div class="menu-grid">
-      <div class="menu-card" ontouchend="openCaseMenu()" onclick="openCaseMenu()">
+      <div class="menu-card" id="btn-menu-case">
         <strong>Приём</strong><span>Выбрать дело</span>
       </div>
-      <div class="menu-card" ontouchend="openStudy()" onclick="openStudy()">
+      <div class="menu-card" id="btn-menu-study">
         <strong>Изучаю</strong><span>Лекции и теория</span>
       </div>
     </div>
@@ -329,6 +340,19 @@ function renderHome() {
       <div style="font-size: 12px; color: #d0dac9; line-height: 1.5; font-style: italic;">«${tip}»</div>
     </div>
   `;
+
+  // Привязка событий через JS (в обход бага Android)
+  const btnCase = document.getElementById('btn-menu-case');
+  const btnStudy = document.getElementById('btn-menu-study');
+  
+  if (btnCase) {
+    btnCase.addEventListener('touchend', function(e) { e.preventDefault(); openCaseMenu(); });
+    btnCase.addEventListener('click', openCaseMenu);
+  }
+  if (btnStudy) {
+    btnStudy.addEventListener('touchend', function(e) { e.preventDefault(); openStudy(); });
+    btnStudy.addEventListener('click', openStudy);
+  }
 }
 
 function renderCaseMenu() {
