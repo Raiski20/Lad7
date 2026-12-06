@@ -318,8 +318,13 @@ function renderHome() {
 
   root.innerHTML = `
     <div class="menu-grid">
-      <button id="btn-case-menu" class="menu-card"><strong>Приём</strong><span>Выбрать дело</span></button>
-      <button id="btn-study" class="menu-card"><strong>Изучаю</strong><span>Лекции и теория</span></button>
+      <!-- Добавили ontouchend -->
+      <div class="menu-card" ontouchend="openCaseMenu()" onclick="openCaseMenu()">
+        <strong>Приём</strong><span>Выбрать дело</span>
+      </div>
+      <div class="menu-card" ontouchend="openStudy()" onclick="openStudy()">
+        <strong>Изучаю</strong><span>Лекции и теория</span>
+      </div>
     </div>
     <div class="card" style="margin-top: 16px;">
       <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 12px;">
@@ -344,7 +349,7 @@ function renderHome() {
       <div style="font-size: 12px; color: #d0dac9; line-height: 1.5; font-style: italic;">«${tip}»</div>
     </div>
   `;
-
+}
   // Программная привязка (фикс для Android)
   document.getElementById('btn-case-menu').addEventListener('click', openCaseMenu);
   document.getElementById('btn-study').addEventListener('click', openStudy);
