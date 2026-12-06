@@ -1,5 +1,16 @@
-// Инициализация Telegram API (для работы на Android)
-// Инициализация Telegram API (для работы на Android)
+// --- ЗАЩИТА ОТ ЗАВИСАНИЯ ПРЕЛОАДЕРА ---
+function hideSplash() {
+  const splash = document.getElementById('splash-screen');
+  if (splash) {
+    splash.style.opacity = '0';
+    setTimeout(() => { if(splash.parentNode) splash.remove(); }, 500);
+  }
+}
+
+// Скрываем прелоадер через 1.5 секунды, даже если скрипты упали с ошибкой
+setTimeout(hideSplash, 1500);
+
+// Инициализация Telegram API
 if (window.Telegram && window.Telegram.WebApp) {
   window.Telegram.WebApp.ready();
   window.Telegram.WebApp.expand();
@@ -8,23 +19,10 @@ if (window.Telegram && window.Telegram.WebApp) {
   }
 }
 
-// Задержка для Android (скрываем прелоадер через 1.2 секунды)
+// Если страница загрузилась быстро, скрываем прелоадер сразу
 window.addEventListener('DOMContentLoaded', () => {
-  setTimeout(() => {
-    const splash = document.getElementById('splash-screen');
-    if (splash) {
-      splash.style.opacity = '0';
-      setTimeout(() => splash.remove(), 500);
-    }
-  }, 1200); 
+  setTimeout(hideSplash, 800); 
 });
-
-  window.Telegram.WebApp.ready();
-  window.Telegram.WebApp.expand();
-  if (window.Telegram.WebApp.disableVerticalSwipes) {
-    window.Telegram.WebApp.disableVerticalSwipes();
-  }
-}
 
 let view = 'home'; 
 let activeCaseId = null;
