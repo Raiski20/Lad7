@@ -33,22 +33,25 @@
         <button class="back-link" id="back-btn" style="display:none; white-space: nowrap; font-size: 12px;">← Назад</button>
       </div>
     </div>
-    <div id="app" style="flex-grow: 1; padding-bottom: 80px;"></div> <!-- Отступ снизу для меню -->
+    <div id="app" style="flex-grow: 1; padding-bottom: 80px;"></div>
     
     <div class="disclaimer">
       Обучающая игра. Не является психологической консультацией.
     </div>
   </div>
 
-  <!-- НИЖНЕЕ МЕНЮ (TAB BAR) - ТУТ КНОПКИ НЕ БУДУТ БЛОКИРОВАТЬСЯ ANDROID -->
+  <!-- НИЖНЕЕ МЕНЮ (TAB BAR) -->
   <div id="bottom-nav" style="display: none; position: absolute; bottom: 0; left: 0; width: 100%; background: rgba(26,34,28,.95); border-top: 1px solid rgba(160,180,160,.2); z-index: 50; padding: 10px; padding-bottom: calc(10px + env(safe-area-inset-bottom));">
     <div class="menu-grid" style="grid-template-columns: 1fr 1fr; margin: 0;">
-      <div class="menu-card" id="btn-menu-case" style="text-align: center; align-items: center; padding: 12px;">
-        <strong>Приём</strong>
-      </div>
+      
+      <!-- ПОМЕНЯЛИ МЕСТАМИ: Теперь Изучаю слева, а Приём справа -->
       <div class="menu-card" id="btn-menu-study" style="text-align: center; align-items: center; padding: 12px;">
         <strong>Изучаю</strong>
       </div>
+      <div class="menu-card" id="btn-menu-case" style="text-align: center; align-items: center; padding: 12px;">
+        <strong>Приём</strong>
+      </div>
+
     </div>
   </div>
 </div>
