@@ -40,32 +40,34 @@ function canVoice(caseId) { return hasSubscription || caseId === TRIAL_CASE_ID; 
 
 function speak(text, gender) {
   if (!soundEnabled || !('speechSynthesis' in window)) return;
-  const ru = speechSynthesis.getVoices().filter(v => v.lang.toLowerCase().startsWith('ru'));
-  if (!ru.length) return;
+  
+  // Отменяем предыдущую озвучку, если она была
   speechSynthesis.cancel(); 
+
   const u = new SpeechSynthesisUtterance(text);
-  u.lang = 'ru-RU'; u.volume = 0.9; u.rate = 0.95;
-  if (gender === 'male') {
-    const male = ru.find(v => /pavel|yuri|maxim|male/i.test(v.name));
-    if (male) u.voice = male; else u.pitch = 0.6;
-  } else {
-    const female = ru.find(v => /milena|alena|tatyana|svetlana|female|Google/i.test(v.name));
-    if (female) u.voice = female; else u.pitch = 1.15;
+  u.lang = 'ru-RU'; 
+  u.volume = 0.9;
+  u.rate = 0.95;
+
+  // Пытаемся подобрать голос (пол/тембр), но если не найдем — система прочтет дефолтным
+  const voices = speechSynthesis.getVoices();
+  if (voices.length > 0) {
+    const ruVoices = voices.filter(v => v.lang.toLowerCase().startsWith('ru'));
+    if (ruVoices.length > 0) {
+      if (gender === 'male') {
+        const male = ruVoices.find(v => /pavel|yuri|maxim|male/i.test(v.name));
+        if (male) u.voice = male; else u.pitch = 0.6;
+      } else {
+        const female = ruVoices.find(v => /milena|alena|tatyana|svetlana|female|Google/i.test(v.name));
+        if (female) u.voice = female; else u.pitch = 1.15;
+      }
+    }
   }
-  speechSynthesis.speak(u);
-}
-if ('speechSynthesis' in window) { speechSynthesis.onvoiceschanged = () => speechSynthesis.getVoices(); }
-
-let audioCtx = null;
-const bgMusic = new Audio('bg_music.mp3');
-bgMusic.loop = true; bgMusic.volume = 0.05; 
-
-function initAudio() {
-  if (audioCtx) return;
-  try {
-    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    if (soundEnabled) bgMusic.play().catch(e => console.log(e));
-  } catch (e) { console.log("Аудио не поддерживается", e); }
+  
+  // Запускаем озвучку через 100мс, чтобы интерфейс успел перерисоваться (убирает фризы на iOS)
+  setTimeout(() => {
+    speechSynthesis.speak(u);
+  }, 100);
 }
 
 function toggleSound() {
