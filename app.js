@@ -316,13 +316,13 @@ function renderHome() {
   const todayCases = counters[todayStr] ? counters[todayStr].cases : 0;
   const goalCompleted = todayCases > 0;
 
+  // ВМЕСТО <button> ИСПОЛЬЗУЕМ <div>
   root.innerHTML = `
     <div class="menu-grid">
-      <!-- Добавили ontouchend -->
-      <div class="menu-card" ontouchend="openCaseMenu()" onclick="openCaseMenu()">
+      <div class="menu-card" onclick="openCaseMenu()">
         <strong>Приём</strong><span>Выбрать дело</span>
       </div>
-      <div class="menu-card" ontouchend="openStudy()" onclick="openStudy()">
+      <div class="menu-card" onclick="openStudy()">
         <strong>Изучаю</strong><span>Лекции и теория</span>
       </div>
     </div>
@@ -350,6 +350,7 @@ function renderHome() {
     </div>
   `;
 }
+
   // Программная привязка (фикс для Android)
   document.getElementById('btn-case-menu').addEventListener('click', openCaseMenu);
   document.getElementById('btn-study').addEventListener('click', openStudy);
