@@ -1,56 +1,28 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Кабинет — тренажёр психологического интервью</title>
-<!-- Скрипт Telegram строго в head -->
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
-<link rel="stylesheet" href="styles.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Кабинет</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #0b0d10; }
+    iframe { width: 100%; height: 100%; border: none; display: block; }
+  </style>
 </head>
 <body>
-
-<!-- Стартовый экран -->
-<div id="splash-screen" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #0b0d10; z-index: 99999; display: flex; flex-direction: column; align-items: center; justify-content: center; transition: opacity 0.5s ease;">
-  <div style="font-size: 40px; margin-bottom: 15px; animation: pulse 1.5s infinite;">🧠</div>
-  <div style="color: #9dcf9f; font-family: Georgia, serif; font-size: 18px; letter-spacing: 1px; margin-bottom: 20px;">Загрузка кабинета...</div>
-  <button onclick="document.getElementById('splash-screen').remove()" style="background: transparent; border: 1px solid #555; color: #888; padding: 8px 16px; border-radius: 4px; font-family: Georgia, serif; cursor: pointer;">Пропустить</button>
-</div>
-
-<style>
-  @keyframes pulse { 0% { transform: scale(1); opacity: 0.7; } 50% { transform: scale(1.1); opacity: 1; } 100% { transform: scale(1); opacity: 0.7; } }
-</style>
-
-<div class="app-wrapper">
-  <div class="app-content">
-    <div class="app-header" style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
-      <div>
-        <h1 style="margin: 0;">Кабинет</h1>
-        <div class="app-sub" style="margin-bottom: 0;">Тренажёр психологического интервью</div>
-      </div>
-      <div class="header-right" style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
-        <button class="stats-icon" id="sound-btn" onclick="toggleSound()" title="Звук" style="margin:0;">🔊</button>
-        <button class="stats-icon" onclick="openStats()" title="Статистика" style="margin:0;"><svg viewBox="0 0 24 24" style="width:18px; height:18px;"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg></button>
-        <button class="back-link" id="back-btn" style="display:none; white-space: nowrap; font-size: 12px;">← В меню</button>
-      </div>
-    </div>
-    <div id="app" style="flex-grow: 1;"></div>
-    <div class="disclaimer">
-      Обучающая игра. Не является психологической консультацией и не заменяет помощь специалиста.
-    </div>
-  </div>
-</div>
-
-<!-- Модальное окно для терминов -->
-<div id="tooltip-modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.7); z-index:1000; align-items:center; justify-content:center;">
-  <div style="background:#2c3a30; padding:20px; border-radius:12px; max-width:300px; color:#e8ebd9; border:1px solid #5a6a5e; box-shadow:0 10px 25px rgba(0,0,0,0.5);">
-    <h3 id="tooltip-term" style="margin:0 0 10px 0; font-size:16px; color:#9dcf9f;"></h3>
-    <p id="tooltip-def" style="margin:0 0 15px 0; font-size:14px; line-height:1.5;"></p>
-    <button onclick="closeTooltip()" style="width:100%; padding:10px; background:#4a5a50; color:white; border:none; border-radius:6px; cursor:pointer;">Понятно</button>
-  </div>
-</div>
-
-<script src="data.js"></script>
-<script src="app.js"></script>
+  <!-- Загружаем наш старый код внутрь рамки -->
+  <iframe src="app.html"></iframe>
+  <script>
+    // Обязательно инициализируем Telegram на родительской странице
+    if (window.Telegram && window.Telegram.WebApp) {
+      window.Telegram.WebApp.ready();
+      window.Telegram.WebApp.expand();
+      // Отключаем свайпы, если версия позволяет (для новых клиентов)
+      if (window.Telegram.WebApp.disableVerticalSwipes) {
+        window.Telegram.WebApp.disableVerticalSwipes();
+      }
+    }
+  </script>
 </body>
 </html>
