@@ -1,5 +1,24 @@
 // Инициализация Telegram API (для работы на Android)
+// Инициализация Telegram API (для работы на Android)
 if (window.Telegram && window.Telegram.WebApp) {
+  window.Telegram.WebApp.ready();
+  window.Telegram.WebApp.expand();
+  if (window.Telegram.WebApp.disableVerticalSwipes) {
+    window.Telegram.WebApp.disableVerticalSwipes();
+  }
+}
+
+// Задержка для Android (скрываем прелоадер через 1.2 секунды)
+window.addEventListener('DOMContentLoaded', () => {
+  setTimeout(() => {
+    const splash = document.getElementById('splash-screen');
+    if (splash) {
+      splash.style.opacity = '0';
+      setTimeout(() => splash.remove(), 500);
+    }
+  }, 1200); 
+});
+
   window.Telegram.WebApp.ready();
   window.Telegram.WebApp.expand();
   if (window.Telegram.WebApp.disableVerticalSwipes) {
