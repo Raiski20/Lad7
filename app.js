@@ -1,10 +1,15 @@
-// --- ИНИЦИАЛИЗАЦИЯ TELEGRAM ---
+// ============================================================================
+// БЛОК 1: ИНИЦИАЛИЗАЦИЯ TELEGRAM И НАСТРОЙКИ ЭКРАНА
+// ============================================================================
 if (window.Telegram && window.Telegram.WebApp) {
   const app = window.Telegram.WebApp;
   app.ready();
   app.expand();
   if (app.disableVerticalSwipes) app.disableVerticalSwipes();
-  const setHeight = () => { document.documentElement.style.setProperty('--tg-viewport-stable-height', app.viewportStableHeight + 'px'); };
+  
+  const setHeight = () => { 
+    document.documentElement.style.setProperty('--tg-viewport-stable-height', app.viewportStableHeight + 'px'); 
+  };
   setHeight();
   app.onEvent('viewportChanged', setHeight);
 }
@@ -16,7 +21,9 @@ function hideSplash() {
 setTimeout(hideSplash, 1500);
 window.addEventListener('DOMContentLoaded', () => { setTimeout(hideSplash, 800); });
 
-// --- ПЕРЕМЕННЫЕ ---
+// ============================================================================
+// БЛОК 2: ГЛОБАЛЬНЫЕ ПЕРЕМЕННЫЕ И СОСТОЯНИЕ
+// ============================================================================
 let view = 'home'; 
 let activeCaseId = null;
 let activeLectureId = null; 
@@ -33,9 +40,17 @@ const TRIAL_CASE_ID = 'maniac';
 
 const root = document.getElementById('app');
 const backBtn = document.getElementById('back-btn');
-const bottomNav = document.getElementById('bottom-nav'); // ВАЖНО: должен быть <div id="bottom-nav"> в index.html
+const bottomNav = document.getElementById('bottom-nav');
 
-// --- ЗВУК И ОЗВУЧКА ---
+// ============================================================================
+// БЛОК 3: СИСТЕМА ЗВУКА И СИНТЕЗА РЕЧИ (ИСПРАВЛЕНА ОТ ЗАВИСАНИЙ)
+// ============================================================================
+let speechVoices = [];
+if ('speechSynthesis' in window) {
+  speechVoices = speechSynthesis.getVoices();
+  speechSynthesis.onvoiceschanged = () => { speechVoices = speechSynthesis.getVoices(); };
+}
+
 function canVoice(caseId) { return hasSubscription || caseId === TRIAL_CASE_ID; }
 
 function speak(text, gender) {
@@ -43,29 +58,24 @@ function speak(text, gender) {
   
   try {
     speechSynthesis.cancel(); 
-
     const u = new SpeechSynthesisUtterance(text);
     u.lang = 'ru-RU'; 
-    u.volume = 1.0;
+    u.volume = 0.9;
     u.rate = 0.95;
 
-    // Запускаем через 100мс, чтобы интерфейс прогрузился (убирает тупняк на iOS)
-    setTimeout(() => {
-      const voices = speechSynthesis.getVoices() || [];
-      if (voices.length > 0) {
-        const ruVoices = voices.filter(v => v.lang && v.lang.toLowerCase().startsWith('ru'));
-        if (ruVoices.length > 0) {
-          if (gender === 'male') {
-            const male = ruVoices.find(v => /pavel|yuri|maxim|male/i.test(v.name));
-            if (male) u.voice = male; else u.pitch = 0.6;
-          } else {
-            const female = ruVoices.find(v => /milena|alena|tatyana|svetlana|female|Google/i.test(v.name));
-            if (female) u.voice = female; else u.pitch = 1.15;
-          }
-        }
+    const ruVoices = speechVoices.filter(v => v.lang && v.lang.toLowerCase().startsWith('ru'));
+    if (ruVoices.length > 0) {
+      if (gender === 'male') {
+        const male = ruVoices.find(v => /pavel|yuri|maxim|male/i.test(v.name));
+        if (male) u.voice = male; else u.pitch = 0.6;
+      } else {
+        const female = ruVoices.find(v => /milena|alena|tatyana|svetlana|female|Google/i.test(v.name));
+        if (female) u.voice = female; else u.pitch = 1.15;
       }
-      speechSynthesis.speak(u);
-    }, 100);
+    }
+    
+    // Запуск в фоне, чтобы не блокировать интерфейс
+    setTimeout(() => { speechSynthesis.speak(u); }, 50);
   } catch (e) {
     console.warn("Ошибка синтеза речи", e);
   }
@@ -133,7 +143,9 @@ function vibrate(type) {
   }
 }
 
-// --- ДАННЫЕ И СЛУЖЕБНОЕ ---
+// ============================================================================
+// БЛОК 4: УТИЛИТЫ И РАБОТА С ДАННЫМИ (LOCALSTORAGE)
+// ============================================================================
 function resetCase() { 
   state = { step: 0, score: 0, clues: new Set(), history: [], asked: new Set(), version: null, currentStepAsked: 0, trust: 100, pendingEvent: null, usedEvents: new Set(), eventsTriggered: 0, failed: false }; 
 }
@@ -158,6 +170,9 @@ function resetAllProgress() {
   if(confirm("Вы уверены, что хотите полностью сбросить весь прогресс?")) { localStorage.clear(); location.reload(); }
 }
 
+// ============================================================================
+// БЛОК 5: СИСТЕМА ДОСТИЖЕНИЙ
+// ============================================================================
 function checkAchievements() {
   let unlocked = JSON.parse(localStorage.getItem('cabinet_achievements') || '[]');
   let newUnlocked = false;
@@ -217,11 +232,13 @@ function closeAchievementPopup() {
   if (achievementQueue.length > 0) { setTimeout(showNextAchievement, 300); } else { render(); }
 }
 
+// ============================================================================
+// БЛОК 6: НАВИГАЦИЯ И УПРАВЛЕНИЕ ЭКРАНАМИ
+// ============================================================================
 document.addEventListener("DOMContentLoaded", () => { 
   document.getElementById('sound-btn').innerHTML = soundEnabled ? '🔊' : '🔇'; 
   checkAchievements();
   
-  // ЖЕЛЕЗОБЕТОННАЯ ПРИВЯЗКА КНОПОК
   const btnCase = document.getElementById('btn-menu-case');
   const btnStudy = document.getElementById('btn-menu-study');
   
@@ -236,9 +253,7 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 document.addEventListener("click", () => { if (!audioCtx && soundEnabled) initAudio(); }, { once: true });
 
-// --- ФУНКЦИЯ РЕНДЕРА ---
 function render() {
-  // Управление нативной кнопкой Telegram "Назад"
   if (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.BackButton) {
     const tg = window.Telegram.WebApp;
     if (view === 'home') {
@@ -258,7 +273,6 @@ function render() {
     }
   }
 
-  // Управление HTML-кнопкой и нижним меню
   if (backBtn) {
     if (view === 'home') { backBtn.style.display = 'none'; } 
     else {
@@ -292,7 +306,6 @@ function render() {
   setTimeout(() => { if (achievementQueue.length > 0) showNextAchievement(); }, 500);
 }
 
-// --- НАВИГАЦИЯ ---
 function goHome() { playSound('click'); view = 'home'; activeCaseId = null; activeLectureId = null; resetCase(); render(); }
 function openCaseMenu() { playSound('click'); view = 'case'; activeCaseId = null; render(); }
 function openStudy() { playSound('click'); view = 'study'; activeLectureId = null; render(); }
@@ -320,7 +333,144 @@ function openLecture(lectureId) {
 }
 function openStats() { playSound('click'); view = 'stats'; render(); }
 
-// --- ЭКРАНЫ ---
+// ============================================================================
+// БЛОК 7: ЛОГИКА ИГРОВОГО ПРОЦЕССА
+// ============================================================================
+function startInterview() { 
+  playSound('click'); state.step = 1; state.currentStepAsked = 0;
+  let progressData = JSON.parse(localStorage.getItem('cabinet_progress') || '{}');
+  if (!progressData[activeCaseId] || progressData[activeCaseId] < 30) { progressData[activeCaseId] = 30; localStorage.setItem('cabinet_progress', JSON.stringify(progressData)); }
+  render(); 
+}
+
+// ИСПРАВЛЕННАЯ ФУНКЦИЯ: Сначала рендер, потом голос
+function ask(qid) {
+  if (state.asked.has(qid)) return; 
+  const step = CASES[activeCaseId].steps[state.step - 1]; 
+  const q = step.questions.find(x => x.id === qid); 
+  if (!q) return;
+  
+  playSound('click'); state.asked.add(qid); state.score += q.score || 0; 
+  if (q.clue) state.clues.add(q.clue); 
+  if (q.skill) addSkill(q.skill, q.id);
+  
+  state.history.push({ q: q.text, a: q.answer, clue: q.clue });
+  state.currentStepAsked += 1;
+
+  // Проверка на случайное событие
+  let eventTriggered = false;
+  if (Math.random() < 0.3 && !state.pendingEvent) {
+    let availableEvents = EVENTS.filter(e => !state.usedEvents.has(e.id));
+    if (availableEvents.length > 0) {
+      let ev = availableEvents[Math.floor(Math.random() * availableEvents.length)];
+      state.pendingEvent = ev;
+      state.usedEvents.add(ev.id);
+      state.eventsTriggered++;
+      eventTriggered = true;
+    }
+  }
+
+  // Проверка перехода на следующий шаг
+  let allowedTries = step.questions.filter(question => question.clue !== null).length;
+  if (allowedTries === 0) allowedTries = 1;
+  
+  if (!eventTriggered && state.currentStepAsked >= allowedTries) {
+    state.step += 1;
+    state.currentStepAsked = 0;
+  }
+  
+  // 1. СНАЧАЛА МГНОВЕННО РИСУЕМ НОВЫЙ ТЕКСТ
+  render();
+
+  // 2. ЗАТЕМ В ФОНЕ ЗАПУСКАЕМ ГОЛОС
+  if (canVoice(activeCaseId)) {
+    setTimeout(() => { speak(q.answer, CASES[activeCaseId].gender); }, 50);
+  }
+}
+
+function resolveEvent(index) {
+  const ev = state.pendingEvent;
+  const opt = ev.options[index];
+  state.trust += opt.effect;
+  if (state.trust > 100) state.trust = 100;
+  if (state.trust < 0) state.trust = 0;
+
+  if (opt.effect > 0) { playSound('success'); vibrate('success'); }
+  else if (opt.effect < 0) { playSound('error'); vibrate('error'); }
+
+  state.pendingEvent = null;
+  if (state.trust <= 0) { state.failed = true; render(); return; }
+
+  const step = CASES[activeCaseId].steps[state.step - 1];
+  let allowedTries = step.questions.filter(question => question.clue !== null).length;
+  if (allowedTries === 0) allowedTries = 1;
+  if (state.currentStepAsked >= allowedTries) { state.step += 1; state.currentStepAsked = 0; }
+  render();
+}
+
+function chooseVersion(id) {
+  if (state.version) return; 
+  playSound('click'); state.version = id; state.step = 4; 
+  const isCorrect = id === CASES[activeCaseId].correctVersion;
+  const minClues = CASES[activeCaseId].minClues || 3;
+  const enoughClues = state.clues.size >= minClues;
+
+  if (isCorrect && enoughClues) { addSkill('intellect', 'final_version'); state.score += 5; }
+
+  let totalClues = 0;
+  CASES[activeCaseId].steps.forEach(s => { s.questions.forEach(q => { if (q.clue) totalClues++; }); });
+
+  let finalPercent = 30;
+  if (isCorrect && enoughClues) {
+    let missing = totalClues - state.clues.size;
+    if (missing === 0) finalPercent = 100;
+    else if (missing === 1) finalPercent = 80;
+    else if (missing === 2) finalPercent = 50;
+    else finalPercent = 30;
+  }
+
+  let progressData = JSON.parse(localStorage.getItem('cabinet_progress') || '{}');
+  if (progressData[activeCaseId] === undefined || finalPercent > progressData[activeCaseId]) {
+    progressData[activeCaseId] = finalPercent; localStorage.setItem('cabinet_progress', JSON.stringify(progressData));
+  }
+
+  const cLevel = CASES[activeCaseId].level;
+  let completedForStats = JSON.parse(localStorage.getItem('cabinet_completed_cases') || '[]');
+  if (!completedForStats.includes(activeCaseId)) {
+    let shouldCount = false;
+    if (cLevel === 'easy' && finalPercent === 100) shouldCount = true;
+    else if (cLevel === 'medium' || cLevel === 'hard') shouldCount = true;
+
+    if (shouldCount) {
+       completedForStats.push(activeCaseId); localStorage.setItem('cabinet_completed_cases', JSON.stringify(completedForStats));
+       let counters = JSON.parse(localStorage.getItem('cabinet_counters_by_date') || '{}'); 
+       const today = getTodayString(); 
+       if (!counters[today]) counters[today] = { cases: 0, study: 0 }; 
+       counters[today].cases += 1; localStorage.setItem('cabinet_counters_by_date', JSON.stringify(counters)); 
+    }
+  }
+  if (isCorrect) { playSound('win'); vibrate('win'); } else { playSound('error'); vibrate('error'); }
+  render();
+}
+
+function completeLecture(id) {
+  let completedLectures = JSON.parse(localStorage.getItem('cabinet_completed_lectures') || '[]');
+  if (!completedLectures.includes(id)) {
+    completedLectures.push(id); localStorage.setItem('cabinet_completed_lectures', JSON.stringify(completedLectures));
+    addStudyCounter(); lastCompletedLectureId = id; checkAchievements(); openStudy(); 
+  }
+}
+
+function finishCase() {
+  playSound('click');
+  lastWonCaseId = activeCaseId; 
+  checkAchievements(); 
+  openCaseMenu(); 
+}
+
+// ============================================================================
+// БЛОК 8: ФУНКЦИИ ОТРИСОВКИ ИНТЕРФЕЙСА (UI)
+// ============================================================================
 function renderHome() {
   const completed = JSON.parse(localStorage.getItem('cabinet_completed_cases') || '[]');
   const skills = getSkills();
@@ -443,14 +593,6 @@ function renderLecture() {
   root.innerHTML = `<div class="card"><div style="width:100%; height:180px; background-image:url('${lec.image}'); background-size:cover; background-position:center; border-radius:8px; margin-bottom:16px; border:2px solid rgba(160,180,160,.2);"></div><h2 style="font-size:18px; color:#e8ebd9; margin:0 0 16px 0;">${lec.title}</h2><div class="lecture-content">${highlightedContent}</div>${btnHtml}</div>`;
 }
 
-function completeLecture(id) {
-  let completedLectures = JSON.parse(localStorage.getItem('cabinet_completed_lectures') || '[]');
-  if (!completedLectures.includes(id)) {
-    completedLectures.push(id); localStorage.setItem('cabinet_completed_lectures', JSON.stringify(completedLectures));
-    addStudyCounter(); lastCompletedLectureId = id; checkAchievements(); openStudy(); 
-  }
-}
-
 function renderAchievements() {
   const unlocked = JSON.parse(localStorage.getItem('cabinet_achievements') || '[]');
   const html = ACHIEVEMENTS.map(a => {
@@ -515,13 +657,6 @@ function renderCase() {
 
 function renderIntro() { root.innerHTML = `${clientBrief()}<button class="action" onclick="startInterview()">Начать приём</button>`; }
 
-function startInterview() { 
-  playSound('click'); state.step = 1; state.currentStepAsked = 0;
-  let progressData = JSON.parse(localStorage.getItem('cabinet_progress') || '{}');
-  if (!progressData[activeCaseId] || progressData[activeCaseId] < 30) { progressData[activeCaseId] = 30; localStorage.setItem('cabinet_progress', JSON.stringify(progressData)); }
-  render(); 
-}
-
 function renderQuestion(stepNum) {
   const step = CASES[activeCaseId].steps[stepNum - 1];
   let allowedTries = step.questions.filter(q => q.clue !== null).length;
@@ -560,43 +695,6 @@ function renderQuestion(stepNum) {
   `;
 }
 
-function ask(qid) {
-  if (state.asked.has(qid)) return; 
-  const step = CASES[activeCaseId].steps[state.step - 1]; 
-  const q = step.questions.find(x => x.id === qid); 
-  if (!q) return;
-  
-  playSound('click'); state.asked.add(qid); state.score += q.score || 0; 
-  if (q.clue) state.clues.add(q.clue); 
-  if (q.skill) addSkill(q.skill, q.id);
-  
-  state.history.push({ q: q.text, a: q.answer, clue: q.clue });
-  state.currentStepAsked += 1;
-
-  if (canVoice(activeCaseId)) { speak(q.answer, CASES[activeCaseId].gender); }
-
-  let allowedTries = step.questions.filter(question => question.clue !== null).length;
-  if (allowedTries === 0) allowedTries = 1;
-
-  if (Math.random() < 0.3 && !state.pendingEvent) {
-    let availableEvents = EVENTS.filter(e => !state.usedEvents.has(e.id));
-    if (availableEvents.length > 0) {
-      let ev = availableEvents[Math.floor(Math.random() * availableEvents.length)];
-      state.pendingEvent = ev;
-      state.usedEvents.add(ev.id);
-      state.eventsTriggered++;
-      render();
-      return; 
-    }
-  }
-
-  if (state.currentStepAsked >= allowedTries) {
-    state.step += 1;
-    state.currentStepAsked = 0;
-  }
-  render();
-}
-
 function renderEvent() {
   const ev = state.pendingEvent;
   const optionsHtml = ev.options.map((opt, index) => `<button class="action" onclick="resolveEvent(${index})">${opt.text}</button>`).join('');
@@ -609,26 +707,6 @@ function renderEvent() {
       ${optionsHtml}
     </div>
   `;
-}
-
-function resolveEvent(index) {
-  const ev = state.pendingEvent;
-  const opt = ev.options[index];
-  state.trust += opt.effect;
-  if (state.trust > 100) state.trust = 100;
-  if (state.trust < 0) state.trust = 0;
-
-  if (opt.effect > 0) { playSound('success'); vibrate('success'); }
-  else if (opt.effect < 0) { playSound('error'); vibrate('error'); }
-
-  state.pendingEvent = null;
-  if (state.trust <= 0) { state.failed = true; render(); return; }
-
-  const step = CASES[activeCaseId].steps[state.step - 1];
-  let allowedTries = step.questions.filter(question => question.clue !== null).length;
-  if (allowedTries === 0) allowedTries = 1;
-  if (state.currentStepAsked >= allowedTries) { state.step += 1; state.currentStepAsked = 0; }
-  render();
 }
 
 function renderFail() {
@@ -653,51 +731,6 @@ function renderVersion() {
     </div>
     <div style="font-size: 12px; color: #b8c4b3; margin-top: 10px; text-align: center;">Очки: ${state.score} · Зацепок: ${state.clues.size}</div>
   `; 
-}
-
-function chooseVersion(id) {
-  if (state.version) return; 
-  playSound('click'); state.version = id; state.step = 4; 
-  const isCorrect = id === CASES[activeCaseId].correctVersion;
-  const minClues = CASES[activeCaseId].minClues || 3;
-  const enoughClues = state.clues.size >= minClues;
-
-  if (isCorrect && enoughClues) { addSkill('intellect', 'final_version'); state.score += 5; }
-
-  let totalClues = 0;
-  CASES[activeCaseId].steps.forEach(s => { s.questions.forEach(q => { if (q.clue) totalClues++; }); });
-
-  let finalPercent = 30;
-  if (isCorrect && enoughClues) {
-    let missing = totalClues - state.clues.size;
-    if (missing === 0) finalPercent = 100;
-    else if (missing === 1) finalPercent = 80;
-    else if (missing === 2) finalPercent = 50;
-    else finalPercent = 30;
-  }
-
-  let progressData = JSON.parse(localStorage.getItem('cabinet_progress') || '{}');
-  if (progressData[activeCaseId] === undefined || finalPercent > progressData[activeCaseId]) {
-    progressData[activeCaseId] = finalPercent; localStorage.setItem('cabinet_progress', JSON.stringify(progressData));
-  }
-
-  const cLevel = CASES[activeCaseId].level;
-  let completedForStats = JSON.parse(localStorage.getItem('cabinet_completed_cases') || '[]');
-  if (!completedForStats.includes(activeCaseId)) {
-    let shouldCount = false;
-    if (cLevel === 'easy' && finalPercent === 100) shouldCount = true;
-    else if (cLevel === 'medium' || cLevel === 'hard') shouldCount = true;
-
-    if (shouldCount) {
-       completedForStats.push(activeCaseId); localStorage.setItem('cabinet_completed_cases', JSON.stringify(completedForStats));
-       let counters = JSON.parse(localStorage.getItem('cabinet_counters_by_date') || '{}'); 
-       const today = getTodayString(); 
-       if (!counters[today]) counters[today] = { cases: 0, study: 0 }; 
-       counters[today].cases += 1; localStorage.setItem('cabinet_counters_by_date', JSON.stringify(counters)); 
-    }
-  }
-  if (isCorrect) { playSound('win'); vibrate('win'); } else { playSound('error'); vibrate('error'); }
-  render();
 }
 
 function renderReview() {
@@ -732,11 +765,9 @@ function renderReview() {
   `;
 }
 
-function finishCase() {
-  playSound('click');
-  lastWonCaseId = activeCaseId; 
-  checkAchievements(); 
-  openCaseMenu(); 
-}
-
-trackVisit(); resetCase(); render();
+// ============================================================================
+// БЛОК 9: ЗАПУСК ПРИЛОЖЕНИЯ
+// ============================================================================
+trackVisit(); 
+resetCase(); 
+render();
