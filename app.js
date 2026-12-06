@@ -73,7 +73,7 @@ function toggleSound() {
   localStorage.setItem('cabinet_sound', soundEnabled);
   document.getElementById('sound-btn').innerHTML = soundEnabled ? '🔊' : '🔇';
   if (soundEnabled) { if (!audioCtx) initAudio(); bgMusic.play().catch(e => console.log(e)); } 
-  else { bgMusic.pause(); speechSynthesis.cancel(); }
+  else { bgMusic.pause(); if ('speechSynthesis' in window) speechSynthesis.cancel(); }
 }
 
 function playSound(type) {
@@ -113,7 +113,6 @@ function vibrate(type) {
   }
 }
 
-// --- ДАННЫЕ И СЛУЖЕБНОЕ ---
 function resetCase() { 
   state = { step: 0, score: 0, clues: new Set(), history: [], asked: new Set(), version: null, currentStepAsked: 0, trust: 100, pendingEvent: null, usedEvents: new Set(), eventsTriggered: 0, failed: false }; 
 }
@@ -209,36 +208,50 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 document.addEventListener("click", () => { if (!audioCtx && soundEnabled) initAudio(); }, { once: true });
 
-// --- ФУНКЦИЯ РЕНДЕРА ---
+// --- РЕНДЕР ---
 function render() {
-  // Управление нативной и HTML кнопкой назад
+  // Управление нативной кнопкой Telegram "Назад"
   if (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.BackButton) {
     const tg = window.Telegram.WebApp;
-    if (view === 'home' || view === 'case' || view === 'study') {
+    if (view === 'home') {
       tg.BackButton.hide();
-      if (bottomNav) bottomNav.style.display = 'block';
     } else {
       tg.BackButton.show();
-      if (bottomNav) bottomNav.style.display = 'none';
+      tg.BackButton.offClick();
+      tg.BackButton.onClick(() => {
+        if (view === 'case') { if (activeCaseId !== null) openCaseMenu(); else goHome(); }
+        else if (view === 'study') goHome();
+        else if (view === 'lecture') openStudy();
+        else if (view === 'stats') goHome();
+        else if (view === 'achievements') openStats();
+        else if (view === 'glossary') openStudy();
+        else goHome();
+      });
     }
-    tg.BackButton.offClick();
-    tg.BackButton.onClick(() => {
-      if (view === 'lecture') openStudy();
-      else if (view === 'achievements') openStats();
-      else if (view === 'glossary') openStudy();
-      else goHome();
-    });
   }
 
+  // Управление HTML-кнопкой и нижним меню
   if (backBtn) {
-    if (view === 'home' || view === 'case' || view === 'study') { backBtn.style.display = 'none'; } 
+    if (view === 'home') { backBtn.style.display = 'none'; } 
     else {
       backBtn.style.display = 'block';
-      if (view === 'lecture') { backBtn.innerHTML = '← К лекциям'; backBtn.onclick = openStudy; } 
-      else if (view === 'achievements') { backBtn.innerHTML = '← К статистике'; backBtn.onclick = openStats; } 
-      else if (view === 'glossary') { backBtn.innerHTML = '← К лекциям'; backBtn.onclick = openStudy; } 
+      if (view === 'case') {
+        if (activeCaseId !== null) { backBtn.innerHTML = '← К делам'; backBtn.onclick = openCaseMenu; }
+        else { backBtn.innerHTML = '← В меню'; backBtn.onclick = goHome; }
+      }
+      else if (view === 'study') { backBtn.innerHTML = '← В меню'; backBtn.onclick = goHome; }
+      else if (view === 'lecture') { backBtn.innerHTML = '← К лекциям'; backBtn.onclick = openStudy; }
+      else if (view === 'stats') { backBtn.innerHTML = '← В меню'; backBtn.onclick = goHome; }
+      else if (view === 'achievements') { backBtn.innerHTML = '← К статистике'; backBtn.onclick = openStats; }
+      else if (view === 'glossary') { backBtn.innerHTML = '← К лекциям'; backBtn.onclick = openStudy; }
       else { backBtn.innerHTML = '← В меню'; backBtn.onclick = goHome; }
     }
+  }
+
+  // Показываем нижнее меню ТОЛЬКО на главном экране
+  if (bottomNav) {
+    if (view === 'home') bottomNav.style.display = 'block';
+    else bottomNav.style.display = 'none';
   }
   
   if (view === 'home') renderHome();
@@ -252,8 +265,9 @@ function render() {
   setTimeout(() => { if (achievementQueue.length > 0) showNextAchievement(); }, 500);
 }
 
-function goHome() { playSound('click'); speechSynthesis.cancel(); view = 'home'; activeCaseId = null; activeLectureId = null; resetCase(); render(); }
-function openCaseMenu() { playSound('click'); speechSynthesis.cancel(); view = 'case'; activeCaseId = null; render(); }
+// ИСПРАВЛЕНО: Убрана опасная строка speechSynthesis.cancel(), которая вешала Android
+function goHome() { playSound('click'); view = 'home'; activeCaseId = null; activeLectureId = null; resetCase(); render(); }
+function openCaseMenu() { playSound('click'); view = 'case'; activeCaseId = null; render(); }
 function openStudy() { playSound('click'); view = 'study'; activeLectureId = null; render(); }
 function openAchievements() { playSound('click'); view = 'achievements'; render(); }
 function openGlossary() { playSound('click'); view = 'glossary'; render(); }
@@ -279,7 +293,6 @@ function openLecture(lectureId) {
 }
 function openStats() { playSound('click'); view = 'stats'; render(); }
 
-// --- ЭКРАНЫ ---
 function renderHome() {
   const completed = JSON.parse(localStorage.getItem('cabinet_completed_cases') || '[]');
   const skills = getSkills();

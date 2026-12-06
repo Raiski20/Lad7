@@ -9,7 +9,6 @@
 </head>
 <body>
 
-<!-- Прелоадер -->
 <div id="splash-screen" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #0b0d10; z-index: 99999; display: flex; flex-direction: column; align-items: center; justify-content: center; transition: opacity 0.5s ease;">
   <div style="font-size: 40px; margin-bottom: 15px; animation: pulse 1.5s infinite;">🧠</div>
   <div style="color: #9dcf9f; font-family: Georgia, serif; font-size: 18px; letter-spacing: 1px; margin-bottom: 20px;">Загрузка кабинета...</div>
@@ -40,23 +39,18 @@
     </div>
   </div>
 
-  <!-- НИЖНЕЕ МЕНЮ (TAB BAR) -->
   <div id="bottom-nav" style="display: none; position: absolute; bottom: 0; left: 0; width: 100%; background: rgba(26,34,28,.95); border-top: 1px solid rgba(160,180,160,.2); z-index: 50; padding: 10px; padding-bottom: calc(10px + env(safe-area-inset-bottom));">
     <div class="menu-grid" style="grid-template-columns: 1fr 1fr; margin: 0;">
-      
-      <!-- ПОМЕНЯЛИ МЕСТАМИ: Теперь Изучаю слева, а Приём справа -->
-      <div class="menu-card" id="btn-menu-study" style="text-align: center; align-items: center; padding: 12px;">
-        <strong>Изучаю</strong>
-      </div>
       <div class="menu-card" id="btn-menu-case" style="text-align: center; align-items: center; padding: 12px;">
         <strong>Приём</strong>
       </div>
-
+      <div class="menu-card" id="btn-menu-study" style="text-align: center; align-items: center; padding: 12px;">
+        <strong>Изучаю</strong>
+      </div>
     </div>
   </div>
 </div>
 
-<!-- Модалка -->
 <div id="tooltip-modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.7); z-index:1000; align-items:center; justify-content:center;">
   <div style="background:#2c3a30; padding:20px; border-radius:12px; max-width:300px; color:#e8ebd9; border:1px solid #5a6a5e; box-shadow:0 10px 25px rgba(0,0,0,0.5);">
     <h3 id="tooltip-term" style="margin:0 0 10px 0; font-size:16px; color:#9dcf9f;"></h3>
