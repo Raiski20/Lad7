@@ -1,26 +1,17 @@
-// --- ИНИЦИАЛИЗАЦИЯ TELEGRAM И ФИКСЫ ДЛЯ ANDROID ---
+// --- ИНИЦИАЛИЗАЦИЯ TELEGRAM ---
 if (window.Telegram && window.Telegram.WebApp) {
   const app = window.Telegram.WebApp;
   app.ready();
   app.expand();
-  
-  if (app.disableVerticalSwipes) {
-    app.disableVerticalSwipes();
-  }
-  
-  const setHeight = () => {
-    document.documentElement.style.setProperty('--tg-viewport-stable-height', app.viewportStableHeight + 'px');
-  };
+  if (app.disableVerticalSwipes) app.disableVerticalSwipes();
+  const setHeight = () => { document.documentElement.style.setProperty('--tg-viewport-stable-height', app.viewportStableHeight + 'px'); };
   setHeight();
   app.onEvent('viewportChanged', setHeight);
 }
 
 function hideSplash() {
   const splash = document.getElementById('splash-screen');
-  if (splash) {
-    splash.style.display = 'none';
-    splash.remove();
-  }
+  if (splash) { splash.style.display = 'none'; splash.remove(); }
 }
 setTimeout(hideSplash, 1500);
 window.addEventListener('DOMContentLoaded', () => { setTimeout(hideSplash, 800); });
@@ -40,9 +31,9 @@ let soundEnabled = localStorage.getItem('cabinet_sound') !== 'false';
 let hasSubscription = localStorage.getItem('sub_active') === '1';
 const TRIAL_CASE_ID = 'maniac'; 
 
-// Получаем элементы (это должно быть ДО функции render)
 const root = document.getElementById('app');
 const backBtn = document.getElementById('back-btn');
+const bottomNav = document.getElementById('bottom-nav');
 
 // --- ЗВУК И ОЗВУЧКА ---
 function canVoice(caseId) { return hasSubscription || caseId === TRIAL_CASE_ID; }
@@ -122,21 +113,7 @@ function vibrate(type) {
   }
 }
 
-const EVENTS = [
-  { id: 'silence', text: 'Клиент внезапно замолкает и отводит взгляд в сторону.', options: [ { text: 'Сделать паузу и дать ему время', effect: 10 }, { text: 'Сразу задать следующий вопрос', effect: -10 }, { text: 'Мягко спросить: «О чём вы сейчас думаете?»', effect: 5 } ]},
-  { id: 'cry', text: 'Клиент начинает плакать, закрывая лицо руками.', options: [ { text: 'Молча предложить воду и салфетки', effect: 10 }, { text: 'Сказать: «Успокойтесь, возьмите себя в руки»', effect: -15 }, { text: 'Спросить: «Что именно вызвало эти слёзы?»', effect: 5 } ]},
-  { id: 'angry', text: 'Клиент злится и повышает голос: «Вы меня вообще слушаете?!»', options: [ { text: 'Признать его право злиться: «Я вижу, вам больно»', effect: 10 }, { text: 'Начать спорить и защищаться', effect: -20 }, { text: 'Молча перевести тему на другой вопрос', effect: -5 } ]},
-  { id: 'panic', text: 'Клиент начинает часто дышать и хватается за сердце: «Мне кажется, я сейчас умру».', options: [ { text: 'Спокойно предложить подышать вместе', effect: 10 }, { text: 'Сказать: «Это просто паника, успокойтесь»', effect: -15 }, { text: 'Вызвать скорую', effect: -5 } ]},
-  { id: 'laugh', text: 'Клиент нервно смеётся и говорит: «Даже не знаю, зачем я вам это рассказываю».', options: [ { text: 'Поддержать: «Иногда смех помогает снять напряжение»', effect: 10 }, { text: 'Строго сказать: «Здесь не место шуткам»', effect: -15 }, { text: 'Спросить: «Что стоит за этим смехом?»', effect: 5 } ]},
-  { id: 'distracted', text: 'Клиент отвлекается на телефон и говорит: «Извините, очень важное сообщение».', options: [ { text: 'Спокойно подождать и продолжить', effect: 5 }, { text: 'Раздражённо сказать: «Мы здесь не для этого»', effect: -15 }, { text: 'Спросить: «Это связано с тем, о чём мы говорим?»', effect: 10 } ]},
-  { id: 'guilt', text: 'Клиент начинает извиняться: «Простите, что я трачу ваше время».', options: [ { text: 'Ответить: «Ваше время и ваши чувства важны»', effect: 10 }, { text: 'Сказать: «Да, давайте быстрее»', effect: -20 }, { text: 'Спросить: «Почему вы чувствуете себя виноватым?»', effect: 5 } ]},
-  { id: 'compliment', text: 'Клиент неожиданно хвалит вас: «Вы единственный, кто меня понимает».', options: [ { text: 'Мягко вернуть фокус: «Расскажите, что именно вас поняло?»', effect: 10 }, { text: 'Согласиться: «Да, я профессионал»', effect: -10 }, { text: 'Смутиться и промолчать', effect: -5 } ]},
-  { id: 'distrust', text: 'Клиент сомневается: «А вы вообще компетентны? Может, вы студент-практикант?»', options: [ { text: 'Спокойно ответить: «Важно, чтобы вам было комфортно. Что вас настораживает?»', effect: 10 }, { text: 'Обидеться и защищаться', effect: -20 }, { text: 'Перевести тему', effect: -5 } ]},
-  { id: 'forget', text: 'Клиент хмурится: «Извините, я забыл, о чём мы говорили».', options: [ { text: 'Кратко напомнить ключевую мысль', effect: 10 }, { text: 'Сказать: «Вы невнимательны»', effect: -15 }, { text: 'Спросить: «Что запомнилось вам?»', effect: 5 } ]},
-  { id: 'somatic', text: 'Клиент жалуется: «У меня разболелась голова от этих разговоров».', options: [ { text: 'Предложить паузу и воду', effect: 10 }, { text: 'Сказать: «Это психосоматика, вы придумываете»', effect: -20 }, { text: 'Спросить: «Когда именно началась боль?»', effect: 5 } ]},
-  { id: 'manipulation', text: 'Клиент пытается перевести внимание: «А вы сами как справляетесь с таким?»', options: [ { text: 'Мягко вернуть границы: «Давайте вернёмся к вам»', effect: 10 }, { text: 'Рассказать о себе', effect: -15 }, { text: 'Отказаться отвечать резко', effect: -5 } ]}
-];
-
+// --- ДАННЫЕ И СЛУЖЕБНОЕ ---
 function resetCase() { 
   state = { step: 0, score: 0, clues: new Set(), history: [], asked: new Set(), version: null, currentStepAsked: 0, trust: 100, pendingEvent: null, usedEvents: new Set(), eventsTriggered: 0, failed: false }; 
 }
@@ -158,7 +135,7 @@ function addStudyCounter() { let counters = JSON.parse(localStorage.getItem('cab
 function trackVisit() { const today = new Date().getDay(); const dayIndex = today === 0 ? 6 : today - 1; let visits = JSON.parse(localStorage.getItem('cabinet_visits') || '[]'); if (!visits.includes(dayIndex)) { visits.push(dayIndex); localStorage.setItem('cabinet_visits', JSON.stringify(visits)); } }
 
 function resetAllProgress() {
-  if(confirm("Вы уверены, что хотите полностью сбросить весь прогресс, дела и навыки?")) { localStorage.clear(); location.reload(); }
+  if(confirm("Вы уверены, что хотите полностью сбросить весь прогресс?")) { localStorage.clear(); location.reload(); }
 }
 
 function checkAchievements() {
@@ -188,10 +165,7 @@ function checkAchievements() {
   if (hour >= 3 && hour < 5) addAch('night_psychologist');
   if (skills.empathy >= 10) addAch('empathy_master');
   
-  if (newUnlocked) {
-    localStorage.setItem('cabinet_achievements', JSON.stringify(unlocked));
-    playSound('success'); vibrate('success');
-  }
+  if (newUnlocked) { localStorage.setItem('cabinet_achievements', JSON.stringify(unlocked)); playSound('success'); vibrate('success'); }
 }
 
 function showNextAchievement() {
@@ -226,36 +200,41 @@ function closeAchievementPopup() {
 document.addEventListener("DOMContentLoaded", () => { 
   document.getElementById('sound-btn').innerHTML = soundEnabled ? '🔊' : '🔇'; 
   checkAchievements();
+  
+  // Привязка нижнего меню (работает на всех устройствах)
+  document.getElementById('btn-menu-case').addEventListener('click', openCaseMenu);
+  document.getElementById('btn-menu-study').addEventListener('click', openStudy);
+  document.getElementById('btn-menu-case').addEventListener('touchstart', function(e) { e.preventDefault(); openCaseMenu(); }, { passive: false });
+  document.getElementById('btn-menu-study').addEventListener('touchstart', function(e) { e.preventDefault(); openStudy(); }, { passive: false });
 });
 document.addEventListener("click", () => { if (!audioCtx && soundEnabled) initAudio(); }, { once: true });
 
-// --- ФУНКЦИЯ РЕНДЕРА (ИСПРАВЛЕНА ОШИБКА NULL) ---
+// --- ФУНКЦИЯ РЕНДЕРА ---
 function render() {
-  // Безопасная проверка нативной кнопки Назад
+  // Управление нативной и HTML кнопкой назад
   if (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.BackButton) {
     const tg = window.Telegram.WebApp;
-    if (view === 'home') {
+    if (view === 'home' || view === 'case' || view === 'study') {
       tg.BackButton.hide();
+      if (bottomNav) bottomNav.style.display = 'block';
     } else {
       tg.BackButton.show();
-      tg.BackButton.offClick();
-      tg.BackButton.onClick(() => {
-        if (view === 'case' && activeCaseId !== null) openCaseMenu();
-        else if (view === 'lecture') openStudy();
-        else if (view === 'achievements') openStats();
-        else if (view === 'glossary') openStudy();
-        else goHome();
-      });
+      if (bottomNav) bottomNav.style.display = 'none';
     }
+    tg.BackButton.offClick();
+    tg.BackButton.onClick(() => {
+      if (view === 'lecture') openStudy();
+      else if (view === 'achievements') openStats();
+      else if (view === 'glossary') openStudy();
+      else goHome();
+    });
   }
 
-  // Управление HTML-кнопкой Назад
   if (backBtn) {
-    if (view === 'home') { backBtn.style.display = 'none'; } 
+    if (view === 'home' || view === 'case' || view === 'study') { backBtn.style.display = 'none'; } 
     else {
       backBtn.style.display = 'block';
-      if (view === 'case' && activeCaseId !== null) { backBtn.innerHTML = '← Назад'; backBtn.onclick = openCaseMenu; } 
-      else if (view === 'lecture') { backBtn.innerHTML = '← К лекциям'; backBtn.onclick = openStudy; } 
+      if (view === 'lecture') { backBtn.innerHTML = '← К лекциям'; backBtn.onclick = openStudy; } 
       else if (view === 'achievements') { backBtn.innerHTML = '← К статистике'; backBtn.onclick = openStats; } 
       else if (view === 'glossary') { backBtn.innerHTML = '← К лекциям'; backBtn.onclick = openStudy; } 
       else { backBtn.innerHTML = '← В меню'; backBtn.onclick = goHome; }
@@ -300,6 +279,7 @@ function openLecture(lectureId) {
 }
 function openStats() { playSound('click'); view = 'stats'; render(); }
 
+// --- ЭКРАНЫ ---
 function renderHome() {
   const completed = JSON.parse(localStorage.getItem('cabinet_completed_cases') || '[]');
   const skills = getSkills();
@@ -322,54 +302,30 @@ function renderHome() {
   const todayCases = counters[todayStr] ? counters[todayStr].cases : 0;
   const goalCompleted = todayCases > 0;
 
-  // Сдвигаем контент вниз на 60px, чтобы он не попадал под шапку Telegram
   root.innerHTML = `
-    <div style="margin-top: 60px;">
-      <div class="menu-grid">
-        <div class="menu-card" id="btn-menu-case">
-          <strong>Приём</strong><span>Выбрать дело</span>
-        </div>
-        <div class="menu-card" id="btn-menu-study">
-          <strong>Изучаю</strong><span>Лекции и теория</span>
-        </div>
+    <div class="card" style="margin-top: 10px;">
+      <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 12px;">
+        <div style="width: 40px; height: 40px; border-radius: 50%; background: #5a6a5e; display: flex; align-items: center; justify-content: center; font-size: 20px;">🎓</div>
+        <div><div style="font-size: 11px; color: #a8b5a5; text-transform: uppercase;">Ваш статус</div><div style="font-size: 16px; color: #e8ebd9; font-weight: bold;">${status}</div></div>
+        <div style="margin-left: auto; text-align: right;"><div style="font-size: 10px; color: #a8b5a5;">Лучший навык</div><div style="font-size: 12px; color: #9dcf9f;">${topSkill} (${maxVal})</div></div>
       </div>
-      <div class="card" style="margin-top: 16px;">
-        <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 12px;">
-          <div style="width: 40px; height: 40px; border-radius: 50%; background: #5a6a5e; display: flex; align-items: center; justify-content: center; font-size: 20px;">🎓</div>
-          <div><div style="font-size: 11px; color: #a8b5a5; text-transform: uppercase;">Ваш статус</div><div style="font-size: 16px; color: #e8ebd9; font-weight: bold;">${status}</div></div>
-          <div style="margin-left: auto; text-align: right;"><div style="font-size: 10px; color: #a8b5a5;">Лучший навык</div><div style="font-size: 12px; color: #9dcf9f;">${topSkill} (${maxVal})</div></div>
-        </div>
-        <div style="font-size: 10px; color: #a8b5a5; display: flex; justify-content: space-between; margin-bottom: 4px;"><span>Прогресс</span><span>${nextLevelText}</span></div>
-        <div style="width: 100%; height: 6px; background: rgba(255,255,255,.1); border-radius: 3px; overflow: hidden;"><div style="height: 100%; background: #d4b872; width: ${Math.min(progressToNext, 100)}%; transition: width 0.3s;"></div></div>
-      </div>
-      <div class="card" style="margin-top: 10px; display: flex; justify-content: space-between; align-items: center; background: ${goalCompleted ? 'rgba(40,60,45,0.9)' : 'rgba(26,34,28,.85)'};">
-        <div><div style="font-size: 11px; color: #a8b5a5; text-transform: uppercase; margin-bottom: 4px;">Цель на сегодня</div><div style="font-size: 13px; color: #e8ebd9;">Провести 1 приём</div></div>
-        <div style="width: 30px; height: 30px; border-radius: 50%; background: ${goalCompleted ? '#9dcf9f' : 'transparent'}; border: 2px solid ${goalCompleted ? '#9dcf9f' : '#5a6a5e'}; display: flex; align-items: center; justify-content: center; font-size: 16px; color: #0b0d10;">${goalCompleted ? '✓' : ''}</div>
-      </div>
-      <div class="card" style="margin-top: 10px; border-left: 3px solid #9dcf9f;">
-        <div style="font-size: 10px; color: #a8b5a5; text-transform: uppercase; margin-bottom: 4px;">Термин дня</div>
-        <div style="font-size: 15px; color: #e8ebd9; font-weight: bold; margin-bottom: 6px;">${term.term}</div>
-        <div style="font-size: 12px; color: #d0dac9; line-height: 1.5;">${term.def}</div>
-      </div>
-      <div class="card" style="margin-top: 10px; border-left: 3px solid #d4b872;">
-        <div style="font-size: 10px; color: #a8b5a5; text-transform: uppercase; margin-bottom: 4px;">Совет дня</div>
-        <div style="font-size: 12px; color: #d0dac9; line-height: 1.5; font-style: italic;">«${tip}»</div>
-      </div>
+      <div style="font-size: 10px; color: #a8b5a5; display: flex; justify-content: space-between; margin-bottom: 4px;"><span>Прогресс</span><span>${nextLevelText}</span></div>
+      <div style="width: 100%; height: 6px; background: rgba(255,255,255,.1); border-radius: 3px; overflow: hidden;"><div style="height: 100%; background: #d4b872; width: ${Math.min(progressToNext, 100)}%; transition: width 0.3s;"></div></div>
+    </div>
+    <div class="card" style="margin-top: 10px; display: flex; justify-content: space-between; align-items: center; background: ${goalCompleted ? 'rgba(40,60,45,0.9)' : 'rgba(26,34,28,.85)'};">
+      <div><div style="font-size: 11px; color: #a8b5a5; text-transform: uppercase; margin-bottom: 4px;">Цель на сегодня</div><div style="font-size: 13px; color: #e8ebd9;">Провести 1 приём</div></div>
+      <div style="width: 30px; height: 30px; border-radius: 50%; background: ${goalCompleted ? '#9dcf9f' : 'transparent'}; border: 2px solid ${goalCompleted ? '#9dcf9f' : '#5a6a5e'}; display: flex; align-items: center; justify-content: center; font-size: 16px; color: #0b0d10;">${goalCompleted ? '✓' : ''}</div>
+    </div>
+    <div class="card" style="margin-top: 10px; border-left: 3px solid #9dcf9f;">
+      <div style="font-size: 10px; color: #a8b5a5; text-transform: uppercase; margin-bottom: 4px;">Термин дня</div>
+      <div style="font-size: 15px; color: #e8ebd9; font-weight: bold; margin-bottom: 6px;">${term.term}</div>
+      <div style="font-size: 12px; color: #d0dac9; line-height: 1.5;">${term.def}</div>
+    </div>
+    <div class="card" style="margin-top: 10px; border-left: 3px solid #d4b872;">
+      <div style="font-size: 10px; color: #a8b5a5; text-transform: uppercase; margin-bottom: 4px;">Совет дня</div>
+      <div style="font-size: 12px; color: #d0dac9; line-height: 1.5; font-style: italic;">«${tip}»</div>
     </div>
   `;
-
-  // Привязка событий через touchstart (обход бага Android)
-  const btnCase = document.getElementById('btn-menu-case');
-  const btnStudy = document.getElementById('btn-menu-study');
-  
-  if (btnCase) {
-    btnCase.addEventListener('touchstart', function(e) { e.preventDefault(); openCaseMenu(); }, { passive: false });
-    btnCase.addEventListener('click', openCaseMenu);
-  }
-  if (btnStudy) {
-    btnStudy.addEventListener('touchstart', function(e) { e.preventDefault(); openStudy(); }, { passive: false });
-    btnStudy.addEventListener('click', openStudy);
-  }
 }
 
 function renderCaseMenu() {
@@ -396,7 +352,7 @@ function renderCaseMenu() {
     
     return `<div class="${cardClass}" onclick="startCase('${id}')" style="cursor: pointer;">${stampHtml}<div class="case-card-img" style="background-image: url('${c.image}');"></div><div class="case-card-content"><div class="case-card-title">${c.title}</div><div class="case-card-info">Клиент: ${c.clientName}</div><div class="case-progress-wrap"><div class="case-progress-text"><span>ПРОГРЕСС</span><span>${displayPercent}%</span></div><div class="case-progress-bar"><div class="case-progress-fill" style="width: ${displayPercent}%;"></div></div></div></div></div>`;
   }).join('');
-  root.innerHTML = `<div style="margin-top: 60px;">${tabsHtml}<div>${casesHtml || '<div class="card" style="text-align:center;">Пока нет дел этого уровня</div>'}</div></div>`;
+  root.innerHTML = `${tabsHtml}<div>${casesHtml || '<div class="card" style="text-align:center;">Пока нет дел этого уровня</div>'}</div>`;
 }
 
 function renderStudy() { 
@@ -423,7 +379,7 @@ function renderStudy() {
   
   const glossaryBtn = `<button class="action" onclick="openGlossary()" style="text-align:center; margin-top:10px; background:rgba(212,184,114,0.2); border-color:#d4b872;">📖 Открыть глоссарий</button>`;
   
-  root.innerHTML = `<div style="margin-top: 60px;"><div class="card"><h2 style="font-size:16px;color:#e8ebd9;margin:0 0 10px;">Библиотека</h2>${tabsHtml}<div>${lecturesHtml}</div>${glossaryBtn}</div></div>`;
+  root.innerHTML = `<div class="card"><h2 style="font-size:16px;color:#e8ebd9;margin:0 0 10px;">Библиотека</h2>${tabsHtml}<div>${lecturesHtml}</div>${glossaryBtn}</div>`;
 }
 
 function highlightTerms(html) {
@@ -443,7 +399,7 @@ function renderLecture() {
   
   const highlightedContent = highlightTerms(lec.content);
   
-  root.innerHTML = `<div style="margin-top: 60px;"><div class="card"><div style="width:100%; height:180px; background-image:url('${lec.image}'); background-size:cover; background-position:center; border-radius:8px; margin-bottom:16px; border:2px solid rgba(160,180,160,.2);"></div><h2 style="font-size:18px; color:#e8ebd9; margin:0 0 16px 0;">${lec.title}</h2><div class="lecture-content">${highlightedContent}</div>${btnHtml}</div></div>`;
+  root.innerHTML = `<div class="card"><div style="width:100%; height:180px; background-image:url('${lec.image}'); background-size:cover; background-position:center; border-radius:8px; margin-bottom:16px; border:2px solid rgba(160,180,160,.2);"></div><h2 style="font-size:18px; color:#e8ebd9; margin:0 0 16px 0;">${lec.title}</h2><div class="lecture-content">${highlightedContent}</div>${btnHtml}</div>`;
 }
 
 function completeLecture(id) {
@@ -465,12 +421,12 @@ function renderAchievements() {
     const descStyle = isUnlocked ? 'color:#555;' : 'color:#889;';
     return `<div class="${cardClass}">${stampHtml}<div class="${iconClass}">${a.icon}</div><div class="ach-text"><div class="ach-title" style="${titleStyle}">${a.title}</div><div class="ach-desc" style="${descStyle}">${a.desc}</div></div></div>`;
   }).join('');
-  root.innerHTML = `<div style="margin-top: 60px;"><div class="card"><h2 style="font-size:16px;color:#e8ebd9;margin:0 0 16px;">📁 Достижения</h2><div style="display:flex; flex-direction:column; gap:4px;">${html}</div></div></div>`;
+  root.innerHTML = `<div class="card"><h2 style="font-size:16px;color:#e8ebd9;margin:0 0 16px;">📁 Достижения</h2><div style="display:flex; flex-direction:column; gap:4px;">${html}</div></div>`;
 }
 
 function renderGlossary() {
   const html = Object.keys(GLOSSARY).map(term => `<div class="glossary-item"><div class="glossary-term">${term}</div><div class="glossary-def">${GLOSSARY[term]}</div></div>`).join('');
-  root.innerHTML = `<div style="margin-top: 60px;"><div class="card"><h2 style="font-size:16px;color:#e8ebd9;margin:0 0 10px;">Глоссарий</h2>${html}</div></div>`;
+  root.innerHTML = `<div class="card"><h2 style="font-size:16px;color:#e8ebd9;margin:0 0 10px;">Глоссарий</h2>${html}</div>`;
 }
 
 function showTooltip(term) {
@@ -496,8 +452,8 @@ function renderStats() {
   const chartHtml = buildChartHtml(counters);
   const legendHtml = `<div class="chart-legend"><span><div class="legend-color cases"></div> Приёмы</span><span><div class="legend-color study"></div> Лекции</span></div>`;
   const achBtn = `<button class="action" onclick="openAchievements()" style="text-align:center; margin-top:10px; background:rgba(212,184,114,0.2); border-color:#d4b872;">🎯 Посмотреть достижения</button>`;
-  root.innerHTML = `<div style="margin-top: 60px;">${achBtn}<div class="card"><h2 style="font-size:14px;color:#e8ebd9;margin:0;">Дни посещений</h2><div class="week-chart">${daysHtml}</div></div><div class="card"><h2 style="font-size:13px;margin:0 0 10px;">Навыки</h2>${skillsHtml}</div><div class="card"><h2 style="font-size:13px;margin:0 0 10px;">Активность за неделю</h2><div class="bar-chart">${chartHtml}</div>${legendHtml}</div>
-  <button class="action" style="text-align:center; background: transparent; color: #c0392b; border-color: #c0392b; margin-top: 20px;" onclick="resetAllProgress()">Сбросить весь прогресс</button></div>`;
+  root.innerHTML = `${achBtn}<div class="card"><h2 style="font-size:14px;color:#e8ebd9;margin:0;">Дни посещений</h2><div class="week-chart">${daysHtml}</div></div><div class="card"><h2 style="font-size:13px;margin:0 0 10px;">Навыки</h2>${skillsHtml}</div><div class="card"><h2 style="font-size:13px;margin:0 0 10px;">Активность за неделю</h2><div class="bar-chart">${chartHtml}</div>${legendHtml}</div>
+  <button class="action" style="text-align:center; background: transparent; color: #c0392b; border-color: #c0392b; margin-top: 20px;" onclick="resetAllProgress()">Сбросить весь прогресс</button>`;
 }
 
 function clientBrief() { const c = CASES[activeCaseId]; return `<div class="client-brief"><div class="label">Клиент: ${c.clientName}</div><div class="client">«${c.intro}»</div></div>`; }
@@ -516,7 +472,7 @@ function renderCase() {
   if (state.step === 4) return renderReview();
 }
 
-function renderIntro() { root.innerHTML = `<div style="margin-top: 60px;">${clientBrief()}<button class="action" onclick="startInterview()">Начать приём</button></div>`; }
+function renderIntro() { root.innerHTML = `${clientBrief()}<button class="action" onclick="startInterview()">Начать приём</button>`; }
 
 function startInterview() { 
   playSound('click'); state.step = 1; state.currentStepAsked = 0;
@@ -549,19 +505,17 @@ function renderQuestion(stepNum) {
   const buttons = availableQuestions.map(q => `<button class="action" onclick="ask('${q.id}')">${q.text}</button>`).join('');
   
   root.innerHTML = `
-    <div style="margin-top: 60px;">
-      ${clientBrief()}
-      ${trustBarHtml()}
-      ${historyHtml}
-      <div class="card" style="margin-top: 20px; border-top: 2px solid #4a5a50;">
-        <div style="display:flex; justify-content:space-between; margin-bottom:10px;">
-          <div class="client" style="font-weight: bold; color: #e8ebd9;">${step.prompt}</div>
-          <div style="font-size: 11px; color: #b8c4b3;">Попыток: ${state.currentStepAsked} из ${allowedTries}</div>
-        </div>
-        ${buttons || '<div style="color:#a8b5a5; font-size:13px;">Вопросы на этом шаге закончились...</div>'}
+    ${clientBrief()}
+    ${trustBarHtml()}
+    ${historyHtml}
+    <div class="card" style="margin-top: 20px; border-top: 2px solid #4a5a50;">
+      <div style="display:flex; justify-content:space-between; margin-bottom:10px;">
+        <div class="client" style="font-weight: bold; color: #e8ebd9;">${step.prompt}</div>
+        <div style="font-size: 11px; color: #b8c4b3;">Попыток: ${state.currentStepAsked} из ${allowedTries}</div>
       </div>
-      <div style="font-size: 12px; color: #b8c4b3; margin-top: 10px; text-align: center;">Очки: ${state.score} · Зацепок: ${state.clues.size}</div>
+      ${buttons || '<div style="color:#a8b5a5; font-size:13px;">Вопросы на этом шаге закончились...</div>'}
     </div>
+    <div style="font-size: 12px; color: #b8c4b3; margin-top: 10px; text-align: center;">Очки: ${state.score} · Зацепок: ${state.clues.size}</div>
   `;
 }
 
@@ -606,14 +560,12 @@ function renderEvent() {
   const ev = state.pendingEvent;
   const optionsHtml = ev.options.map((opt, index) => `<button class="action" onclick="resolveEvent(${index})">${opt.text}</button>`).join('');
   root.innerHTML = `
-    <div style="margin-top: 60px;">
-      ${clientBrief()}
-      ${trustBarHtml()}
-      <div class="card" style="border-left: 3px solid #d4b872; background: rgba(26,34,28,.95);">
-        <div style="font-size: 11px; color: #d4b872; text-transform: uppercase; margin-bottom: 8px;">Событие</div>
-        <div class="client" style="margin-bottom: 16px;">${ev.text}</div>
-        ${optionsHtml}
-      </div>
+    ${clientBrief()}
+    ${trustBarHtml()}
+    <div class="card" style="border-left: 3px solid #d4b872; background: rgba(26,34,28,.95);">
+      <div style="font-size: 11px; color: #d4b872; text-transform: uppercase; margin-bottom: 8px;">Событие</div>
+      <div class="client" style="margin-bottom: 16px;">${ev.text}</div>
+      ${optionsHtml}
     </div>
   `;
 }
@@ -640,13 +592,11 @@ function resolveEvent(index) {
 
 function renderFail() {
   root.innerHTML = `
-    <div style="margin-top: 60px;">
-      ${clientBrief()}
-      <div class="card" style="border-color: #c0392b; text-align: center;">
-        <h2 style="color: #c0392b; font-size: 18px;">Приём прерван</h2>
-        <p class="client">Клиент потерял доверие и ушёл. Вы не смогли установить контакт.</p>
-        <button class="action" onclick="openCaseMenu()" style="margin-top: 20px; text-align: center; background: transparent; border-color: #c0392b; color: #c0392b;">Вернуться к делам</button>
-      </div>
+    ${clientBrief()}
+    <div class="card" style="border-color: #c0392b; text-align: center;">
+      <h2 style="color: #c0392b; font-size: 18px;">Приём прерван</h2>
+      <p class="client">Клиент потерял доверие и ушёл. Вы не смогли установить контакт.</p>
+      <button class="action" onclick="openCaseMenu()" style="margin-top: 20px; text-align: center; background: transparent; border-color: #c0392b; color: #c0392b;">Вернуться к делам</button>
     </div>
   `;
 }
@@ -654,15 +604,13 @@ function renderFail() {
 function renderVersion() { 
   const buttons = CASES[activeCaseId].versions.map(v => `<button class="action" onclick="chooseVersion('${v.id}')">${v.text}</button>`).join(''); 
   root.innerHTML = `
-    <div style="margin-top: 60px;">
-      ${clientBrief()}
-      ${trustBarHtml()}
-      <div class="card">
-        <div class="client">Ваша версия?</div>
-        ${buttons}
-      </div>
-      <div style="font-size: 12px; color: #b8c4b3; margin-top: 10px; text-align: center;">Очки: ${state.score} · Зацепок: ${state.clues.size}</div>
+    ${clientBrief()}
+    ${trustBarHtml()}
+    <div class="card">
+      <div class="client">Ваша версия?</div>
+      ${buttons}
     </div>
+    <div style="font-size: 12px; color: #b8c4b3; margin-top: 10px; text-align: center;">Очки: ${state.score} · Зацепок: ${state.clues.size}</div>
   `; 
 }
 
@@ -726,22 +674,20 @@ function renderReview() {
   }
 
   root.innerHTML = `
-    <div style="margin-top: 60px;">
-      ${clientBrief()}
-      <div class="card">
-        <h2>Разбор</h2>
-        <p>${text}</p>
-        <div style="font-size: 13px; color: #a8b5a5; margin-top: 16px; padding-top: 12px; border-top: 1px solid rgba(160,180,160,.2); text-align: center;">
-          Очки: <b style="color: #e8ebd9;">${state.score}</b> · Зацепок: <b style="color: #e8ebd9;">${state.clues.size}</b> · Доверие: <b style="color: #e8ebd9;">${state.trust}%</b>
-        </div>
+    ${clientBrief()}
+    <div class="card">
+      <h2>Разбор</h2>
+      <p>${text}</p>
+      <div style="font-size: 13px; color: #a8b5a5; margin-top: 16px; padding-top: 12px; border-top: 1px solid rgba(160,180,160,.2); text-align: center;">
+        Очки: <b style="color: #e8ebd9;">${state.score}</b> · Зацепок: <b style="color: #e8ebd9;">${state.clues.size}</b> · Доверие: <b style="color: #e8ebd9;">${state.trust}%</b>
       </div>
-      ${promoHtml}
-      <div class="card" style="border-left: 3px solid #c0392b; background: rgba(40,20,20,0.5);">
-        <div style="font-size: 12px; color: #e8ebd9; text-align: center;">Если вы чувствуете, что вам нужна реальная поддержка — она существует.</div>
-        <button class="action" style="text-align: center; background: transparent; border-color: #c0392b; color: #c0392b; margin-top: 8px;" onclick="alert('Телефон доверия: 8-800-2000-122 (бесплатно, анонимно)')">📞 Мне нужна реальная помощь</button>
-      </div>
-      <button class="action" onclick="finishCase()" style="text-align: center; background: rgba(80,100,80,0.9); border-color: #9dcf9f; margin-top: 10px; font-weight: bold;">Завершить сеанс</button>
     </div>
+    ${promoHtml}
+    <div class="card" style="border-left: 3px solid #c0392b; background: rgba(40,20,20,0.5);">
+      <div style="font-size: 12px; color: #e8ebd9; text-align: center;">Если вы чувствуете, что вам нужна реальная поддержка — она существует.</div>
+      <button class="action" style="text-align: center; background: transparent; border-color: #c0392b; color: #c0392b; margin-top: 8px;" onclick="alert('Телефон доверия: 8-800-2000-122 (бесплатно, анонимно)')">📞 Мне нужна реальная помощь</button>
+    </div>
+    <button class="action" onclick="finishCase()" style="text-align: center; background: rgba(80,100,80,0.9); border-color: #9dcf9f; margin-top: 10px; font-weight: bold;">Завершить сеанс</button>
   `;
 }
 

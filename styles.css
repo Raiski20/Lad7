@@ -1,19 +1,6 @@
 * { box-sizing: border-box; }
-html, body { 
-  margin: 0; padding: 0; width: 100%; height: 100%; height: 100dvh; 
-  font-family: Georgia, serif; background: #0b0d10; display: flex; justify-content: center; align-items: center;
-  /* ЖЕСТКИЙ ФИКС ДЛЯ ANDROID */
-  overflow: hidden !important; 
-  touch-action: none !important; 
-  user-select: none;
-}
-.app-wrapper { 
-  position: relative; width: 100%; max-width: 480px; 
-  height: var(--tg-viewport-stable-height, 100dvh); 
-  max-height: 854px; 
-  aspect-ratio: 9/16; background: #3a4a3d; overflow: hidden; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); 
-  z-index: 1;
-}
+html, body { margin: 0; padding: 0; width: 100%; height: 100%; height: 100dvh; font-family: Georgia, serif; background: #0b0d10; display: flex; justify-content: center; align-items: center; overflow: hidden; touch-action: manipulation; }
+.app-wrapper { position: relative; width: 100%; max-width: 480px; height: var(--tg-viewport-stable-height, 100dvh); max-height: 854px; aspect-ratio: 9/16; background: #3a4a3d; overflow: hidden; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); z-index: 1; }
 .app-wrapper::before { content: ''; position: absolute; top: 0; left: 0; right: 0; bottom: 0; z-index: 0; background-image: url('bg.jpg'); background-size: cover; background-position: center; }
 .app-wrapper::after { content: ''; position: absolute; top: 0; left: 0; right: 0; bottom: 0; z-index: 1; background: linear-gradient(to bottom, rgba(10,15,12,.45) 0%, rgba(10,15,12,.65) 50%, rgba(10,15,12,.85) 100%); pointer-events: none; }
 .app-content { position: relative; z-index: 2; width: 100%; height: 100%; padding: 16px 14px 24px; display: flex; flex-direction: column; overflow-y: auto; touch-action: pan-y; }
@@ -28,34 +15,8 @@ h1 { font-size: 20px; font-weight: normal; color: #e8ebd9; margin: 0; text-shado
 .back-link { font-size: 12px; color: #e8ebd9; cursor: pointer; background: none; border: none; padding: 0; font-family: inherit; text-shadow: 0 1px 4px rgba(0,0,0,.7); white-space: nowrap; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .back-link:hover { text-decoration: underline; }
 
-/* КНОПКИ ГЛАВНОГО МЕНЮ */
-.menu-grid { 
-  display: grid; 
-  grid-template-columns: 1fr 1fr; 
-  gap: 10px; 
-  position: relative; 
-  z-index: 20; 
-}
-.menu-card { 
-  display: flex; 
-  flex-direction: column; 
-  align-items: flex-start; 
-  gap: 6px; 
-  background: rgba(26,34,28,.95); 
-  border: 1px solid rgba(160,180,160,.3); 
-  border-radius: 10px; 
-  padding: 16px; 
-  cursor: pointer; 
-  text-align: left; 
-  font-family: inherit; 
-  color: #e8ebd9; 
-  touch-action: manipulation; 
-  -webkit-tap-highlight-color: transparent; 
-  user-select: none;
-  position: relative;
-  z-index: 21; 
-  pointer-events: auto !important; 
-}
+.menu-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; position: relative; z-index: 20; }
+.menu-card { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; background: rgba(26,34,28,.95); border: 1px solid rgba(160,180,160,.3); border-radius: 10px; padding: 16px; cursor: pointer; text-align: left; font-family: inherit; color: #e8ebd9; touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; position: relative; z-index: 21; pointer-events: auto !important; }
 .menu-card:hover { background: rgba(36,46,38,1); }
 .menu-card strong { font-size: 17px; font-weight: normal; }
 .menu-card span { font-size: 12px; color: #a8b5a5; line-height: 1.45; }
@@ -143,12 +104,7 @@ button.action:hover { background: rgba(46,58,48,.95); }
 
 .disclaimer { margin-top: auto; padding-top: 20px; text-align: center; font-size: 10px; color: #6f7a72; line-height: 1.4; }
 
-.achievement-overlay {
-  position: fixed; top: 0; left: 0; right: 0; bottom: 0;
-  background: rgba(5, 5, 5, 0.85); backdrop-filter: blur(4px);
-  z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px;
-  animation: fadeIn 0.3s ease;
-}
+.achievement-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(5, 5, 5, 0.85); backdrop-filter: blur(4px); z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; animation: fadeIn 0.3s ease; }
 @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
 
 @media (max-width: 480px) { .app-wrapper { max-width: 100%; max-height: 100dvh; border-radius: 0; } }
