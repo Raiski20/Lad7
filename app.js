@@ -322,9 +322,9 @@ function renderHome() {
 
   root.innerHTML = `
         <div class="menu-grid">
-      <button class="menu-card" onclick="openCaseMenu()" ontouchstart="openCaseMenu()"><strong>Приём</strong><span>Выбрать дело</span></button>
-      <button class="menu-card" onclick="openStudy()" ontouchstart="openStudy()"><strong>Изучаю</strong><span>Лекции и теория</span></button>
-    </div>
+  <button class="menu-card" onclick="openCaseMenu()"><strong>Приём</strong><span>Выбрать дело</span></button>
+  <button class="menu-card" onclick="openStudy()"><strong>Изучаю</strong><span>Лекции и теория</span></button>
+</div>
     <div class="card" style="margin-top: 16px;">
       <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 12px;">
         <div style="width: 40px; height: 40px; border-radius: 50%; background: #5a6a5e; display: flex; align-items: center; justify-content: center; font-size: 20px;">🎓</div>
