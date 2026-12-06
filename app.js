@@ -349,13 +349,13 @@ function openStats() { playSound('click'); view = 'stats'; render(); }
 // БЛОК 7: ЛОГИКА ИГРОВОГО ПРОЦЕССА
 // ============================================================================
 function startInterview() { 
+  if (state.step !== 0) return; 
   playSound('click'); state.step = 1; state.currentStepAsked = 0;
   let progressData = JSON.parse(localStorage.getItem('cabinet_progress') || '{}');
   if (!progressData[activeCaseId] || progressData[activeCaseId] < 30) { progressData[activeCaseId] = 30; localStorage.setItem('cabinet_progress', JSON.stringify(progressData)); }
   render(); 
 }
 
-// ИСПРАВЛЕННАЯ ФУНКЦИЯ: Сначала рендер, потом голос
 function ask(qid) {
   if (state.asked.has(qid)) return; 
   const step = CASES[activeCaseId].steps[state.step - 1]; 
@@ -369,7 +369,6 @@ function ask(qid) {
   state.history.push({ q: q.text, a: q.answer, clue: q.clue });
   state.currentStepAsked += 1;
 
-  // Проверка на случайное событие
   let eventTriggered = false;
   if (Math.random() < 0.3 && !state.pendingEvent) {
     let availableEvents = EVENTS.filter(e => !state.usedEvents.has(e.id));
@@ -382,7 +381,6 @@ function ask(qid) {
     }
   }
 
-  // Проверка перехода на следующий шаг
   let allowedTries = step.questions.filter(question => question.clue !== null).length;
   if (allowedTries === 0) allowedTries = 1;
   
@@ -391,16 +389,15 @@ function ask(qid) {
     state.currentStepAsked = 0;
   }
   
-  // 1. СНАЧАЛА МГНОВЕННО РИСУЕМ НОВЫЙ ТЕКСТ
   render();
 
-  // 2. ЗАТЕМ В ФОНЕ ЗАПУСКАЕМ ГОЛОС
   if (canVoice(activeCaseId)) {
     setTimeout(() => { speak(q.answer, CASES[activeCaseId].gender); }, 50);
   }
 }
 
 function resolveEvent(index) {
+  if (!state.pendingEvent) return; 
   const ev = state.pendingEvent;
   const opt = ev.options[index];
   state.trust += opt.effect;
@@ -667,7 +664,14 @@ function renderCase() {
   if (state.step === 4) return renderReview();
 }
 
-function renderIntro() { root.innerHTML = `${clientBrief()}<button class="action" onclick="startInterview()">Начать приём</button>`; }
+function renderIntro() { 
+  root.innerHTML = `${clientBrief()}<button class="action" id="btn-start-interview">Начать приём</button>`; 
+  const btn = document.getElementById('btn-start-interview');
+  if (btn) {
+    btn.addEventListener('pointerdown', function(e) { e.preventDefault(); startInterview(); });
+    btn.addEventListener('click', function(e) { e.preventDefault(); startInterview(); });
+  }
+}
 
 function renderQuestion(stepNum) {
   const step = CASES[activeCaseId].steps[stepNum - 1];
@@ -690,7 +694,7 @@ function renderQuestion(stepNum) {
     </div>
   `}).join('');
 
-  const buttons = availableQuestions.map(q => `<button class="action" onclick="ask('${q.id}')">${q.text}</button>`).join('');
+  const buttons = availableQuestions.map(q => `<button class="action q-btn" data-qid="${q.id}">${q.text}</button>`).join('');
   
   root.innerHTML = `
     ${clientBrief()}
@@ -705,11 +709,16 @@ function renderQuestion(stepNum) {
     </div>
     <div style="font-size: 12px; color: #b8c4b3; margin-top: 10px; text-align: center;">Очки: ${state.score} · Зацепок: ${state.clues.size}</div>
   `;
+
+  document.querySelectorAll('.q-btn').forEach(btn => {
+    btn.addEventListener('pointerdown', function(e) { e.preventDefault(); ask(this.dataset.qid); });
+    btn.addEventListener('click', function(e) { e.preventDefault(); ask(this.dataset.qid); });
+  });
 }
 
 function renderEvent() {
   const ev = state.pendingEvent;
-  const optionsHtml = ev.options.map((opt, index) => `<button class="action" onclick="resolveEvent(${index})">${opt.text}</button>`).join('');
+  const optionsHtml = ev.options.map((opt, index) => `<button class="action e-btn" data-eid="${index}">${opt.text}</button>`).join('');
   root.innerHTML = `
     ${clientBrief()}
     ${trustBarHtml()}
@@ -719,6 +728,11 @@ function renderEvent() {
       ${optionsHtml}
     </div>
   `;
+
+  document.querySelectorAll('.e-btn').forEach(btn => {
+    btn.addEventListener('pointerdown', function(e) { e.preventDefault(); resolveEvent(parseInt(this.dataset.eid)); });
+    btn.addEventListener('click', function(e) { e.preventDefault(); resolveEvent(parseInt(this.dataset.eid)); });
+  });
 }
 
 function renderFail() {
@@ -733,7 +747,7 @@ function renderFail() {
 }
 
 function renderVersion() { 
-  const buttons = CASES[activeCaseId].versions.map(v => `<button class="action" onclick="chooseVersion('${v.id}')">${v.text}</button>`).join(''); 
+  const buttons = CASES[activeCaseId].versions.map(v => `<button class="action v-btn" data-vid="${v.id}">${v.text}</button>`).join(''); 
   root.innerHTML = `
     ${clientBrief()}
     ${trustBarHtml()}
@@ -743,6 +757,11 @@ function renderVersion() {
     </div>
     <div style="font-size: 12px; color: #b8c4b3; margin-top: 10px; text-align: center;">Очки: ${state.score} · Зацепок: ${state.clues.size}</div>
   `; 
+
+  document.querySelectorAll('.v-btn').forEach(btn => {
+    btn.addEventListener('pointerdown', function(e) { e.preventDefault(); chooseVersion(this.dataset.vid); });
+    btn.addEventListener('click', function(e) { e.preventDefault(); chooseVersion(this.dataset.vid); });
+  });
 }
 
 function renderReview() {
@@ -783,6 +802,7 @@ function renderReview() {
 trackVisit(); 
 resetCase(); 
 render();
+
 // --- ВСПЛЫВАЮЩЕЕ ОКНО С ПРАВИЛАМИ ---
 function showRulesModal() {
   // Если окно уже открыто, не открываем второе
