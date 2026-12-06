@@ -14,12 +14,24 @@ if (window.Telegram && window.Telegram.WebApp) {
   app.onEvent('viewportChanged', setHeight);
 }
 
-function hideSplash() {
-  const splash = document.getElementById('splash-screen');
-  if (splash) { splash.style.display = 'none'; splash.remove(); }
+// Функция плавного входа в приложение (вызывается по кнопке на экране-заставке)
+function enterApp() {
+  const titleScreen = document.getElementById('title-screen');
+  if (titleScreen) {
+    titleScreen.style.opacity = '0';
+    setTimeout(() => {
+      titleScreen.style.display = 'none';
+      titleScreen.remove();
+      showRulesModal(); // Показываем правила после входа
+    }, 1000);
+  }
 }
-setTimeout(hideSplash, 1500);
-window.addEventListener('DOMContentLoaded', () => { setTimeout(hideSplash, 800); });
+
+// Предзагрузка голосов для iOS
+if ('speechSynthesis' in window) {
+  speechSynthesis.getVoices();
+  speechSynthesis.onvoiceschanged = () => speechSynthesis.getVoices();
+}
 
 // ============================================================================
 // БЛОК 2: ГЛОБАЛЬНЫЕ ПЕРЕМЕННЫЕ И СОСТОЯНИЕ

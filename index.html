@@ -4,21 +4,51 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Кабинет — тренажёр психологического интервью</title>
+<!-- Скрипт Telegram строго в head -->
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 
-<div id="splash-screen" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #0b0d10; z-index: 99999; display: flex; flex-direction: column; align-items: center; justify-content: center; transition: opacity 0.5s ease;">
-  <div style="font-size: 40px; margin-bottom: 15px; animation: pulse 1.5s infinite;">🧠</div>
-  <div style="color: #9dcf9f; font-family: Georgia, serif; font-size: 18px; letter-spacing: 1px; margin-bottom: 20px;">Загрузка кабинета...</div>
-  <button onclick="document.getElementById('splash-screen').remove()" style="background: transparent; border: 1px solid #555; color: #888; padding: 8px 16px; border-radius: 4px; font-family: Georgia, serif; cursor: pointer;">Пропустить</button>
+<!-- ЭКРАН-ЗАСТАВКА (TITLE SCREEN) -->
+<div id="title-screen" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: radial-gradient(circle at center, #1a221c 0%, #050505 100%); z-index: 99999; display: flex; flex-direction: column; align-items: center; justify-content: center; transition: opacity 1s ease; padding: 20px; box-sizing: border-box; text-align: center;">
+  
+  <!-- Логотип / Иконка -->
+  <div style="font-size: 60px; margin-bottom: 20px; animation: slowPulse 3s infinite;">🕵️‍♂️</div>
+  
+  <!-- Название -->
+  <h1 style="color: #e8ebd9; font-family: 'Georgia', serif; font-size: 38px; letter-spacing: 4px; margin: 0 0 10px 0; text-transform: uppercase; text-shadow: 0 0 20px rgba(157, 207, 159, 0.3);">
+    Кабинет
+  </h1>
+  
+  <!-- Подзаголовок -->
+  <div style="color: #9dcf9f; font-family: 'Courier Prime', monospace; font-size: 12px; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 50px; opacity: 0.8;">
+    Тренажёр психологического интервью
+  </div>
+
+  <!-- Красивая линия -->
+  <div style="width: 50px; height: 1px; background: #5a6a5e; margin-bottom: 50px;"></div>
+
+  <!-- Кнопка входа -->
+  <button onclick="enterApp()" style="background: rgba(26,34,28, 0.8); border: 1px solid #9dcf9f; color: #e8ebd9; padding: 16px 40px; font-family: 'Georgia', serif; font-size: 16px; border-radius: 30px; cursor: pointer; box-shadow: 0 0 15px rgba(157, 207, 159, 0.2); transition: all 0.3s ease; letter-spacing: 1px;" onmouseover="this.style.background='#9dcf9f'; this.style.color='#1a221c';" onmouseout="this.style.background='rgba(26,34,28, 0.8)'; this.style.color='#e8ebd9';">
+    ВОЙТИ В КАБИНЕТ
+  </button>
+
+  <!-- Дисклеймер внизу -->
+  <div style="position: absolute; bottom: 30px; color: #5a6a5e; font-size: 10px; letter-spacing: 1px;">
+    Игра-тренажёр. Не является консультацией.
+  </div>
 </div>
 
 <style>
-  @keyframes pulse { 0% { transform: scale(1); opacity: 0.7; } 50% { transform: scale(1.1); opacity: 1; } 100% { transform: scale(1); opacity: 0.7; } }
+  @keyframes slowPulse {
+    0% { transform: scale(1); opacity: 0.8; filter: drop-shadow(0 0 10px rgba(157, 207, 159, 0.2)); }
+    50% { transform: scale(1.05); opacity: 1; filter: drop-shadow(0 0 25px rgba(157, 207, 159, 0.6)); }
+    100% { transform: scale(1); opacity: 0.8; filter: drop-shadow(0 0 10px rgba(157, 207, 159, 0.2)); }
+  }
 </style>
 
+<!-- ОСНОВНОЕ ПРИЛОЖЕНИЕ -->
 <div class="app-wrapper">
   <div class="app-content">
     <div class="app-header" style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
@@ -39,6 +69,7 @@
     </div>
   </div>
 
+  <!-- НИЖНЕЕ МЕНЮ (TAB BAR) -->
   <div id="bottom-nav" style="display: none; position: absolute; bottom: 0; left: 0; width: 100%; background: rgba(26,34,28,.95); border-top: 1px solid rgba(160,180,160,.2); z-index: 50; padding: 10px; padding-bottom: calc(10px + env(safe-area-inset-bottom));">
     <div class="menu-grid" style="grid-template-columns: 1fr 1fr; margin: 0;">
       <div class="menu-card" id="btn-menu-case" style="text-align: center; align-items: center; padding: 12px;">
@@ -51,6 +82,7 @@
   </div>
 </div>
 
+<!-- Модальное окно для терминов глоссария -->
 <div id="tooltip-modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.7); z-index:1000; align-items:center; justify-content:center;">
   <div style="background:#2c3a30; padding:20px; border-radius:12px; max-width:300px; color:#e8ebd9; border:1px solid #5a6a5e; box-shadow:0 10px 25px rgba(0,0,0,0.5);">
     <h3 id="tooltip-term" style="margin:0 0 10px 0; font-size:16px; color:#9dcf9f;"></h3>
@@ -59,6 +91,7 @@
   </div>
 </div>
 
+<!-- ПОДКЛЮЧЕНИЕ СКРИПТОВ -->
 <script src="data.js"></script>
 <script src="app.js"></script>
 </body>
