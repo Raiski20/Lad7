@@ -33,7 +33,7 @@ const TRIAL_CASE_ID = 'maniac';
 
 const root = document.getElementById('app');
 const backBtn = document.getElementById('back-btn');
-const bottomNav = document.getElementById('bottom-nav');
+const bottomNav = document.getElementById('bottom-nav'); // Убедитесь, что этот ID есть в index.html!
 
 // --- ЗВУК И ОЗВУЧКА ---
 function canVoice(caseId) { return hasSubscription || caseId === TRIAL_CASE_ID; }
@@ -41,41 +41,48 @@ function canVoice(caseId) { return hasSubscription || caseId === TRIAL_CASE_ID; 
 function speak(text, gender) {
   if (!soundEnabled || !('speechSynthesis' in window)) return;
   
-  // Отменяем предыдущую озвучку, если она была
-  speechSynthesis.cancel(); 
+  try {
+    speechSynthesis.cancel(); 
 
-  const u = new SpeechSynthesisUtterance(text);
-  u.lang = 'ru-RU'; 
-  u.volume = 0.9;
-  u.rate = 0.95;
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'ru-RU'; 
+    u.volume = 0.9;
+    u.rate = 0.95;
 
-  // Пытаемся подобрать голос (пол/тембр), но если не найдем — система прочтет дефолтным
-  const voices = speechSynthesis.getVoices();
-  if (voices.length > 0) {
-    const ruVoices = voices.filter(v => v.lang.toLowerCase().startsWith('ru'));
-    if (ruVoices.length > 0) {
-      if (gender === 'male') {
-        const male = ruVoices.find(v => /pavel|yuri|maxim|male/i.test(v.name));
-        if (male) u.voice = male; else u.pitch = 0.6;
-      } else {
-        const female = ruVoices.find(v => /milena|alena|tatyana|svetlana|female|Google/i.test(v.name));
-        if (female) u.voice = female; else u.pitch = 1.15;
+    const voices = speechSynthesis.getVoices() || [];
+    if (voices.length > 0) {
+      const ruVoices = voices.filter(v => v.lang && v.lang.toLowerCase().startsWith('ru'));
+      if (ruVoices.length > 0) {
+        if (gender === 'male') {
+          const male = ruVoices.find(v => /pavel|yuri|maxim|male/i.test(v.name));
+          if (male) u.voice = male; else u.pitch = 0.6;
+        } else {
+          const female = ruVoices.find(v => /milena|alena|tatyana|svetlana|female|Google/i.test(v.name));
+          if (female) u.voice = female; else u.pitch = 1.15;
+        }
       }
     }
+    
+    // Задержка в 100мс убирает фризы при прогрузке интерфейса
+    setTimeout(() => {
+      speechSynthesis.speak(u);
+    }, 100);
+  } catch (e) {
+    console.warn("Ошибка озвучки:", e);
   }
-  
-  // Запускаем озвучку через 100мс, чтобы интерфейс успел перерисоваться (убирает фризы на iOS)
-  setTimeout(() => {
-    speechSynthesis.speak(u);
-  }, 100);
 }
 
 function toggleSound() {
   soundEnabled = !soundEnabled;
   localStorage.setItem('cabinet_sound', soundEnabled);
   document.getElementById('sound-btn').innerHTML = soundEnabled ? '🔊' : '🔇';
-  if (soundEnabled) { if (!audioCtx) initAudio(); bgMusic.play().catch(e => console.log(e)); } 
-  else { bgMusic.pause(); if ('speechSynthesis' in window) speechSynthesis.cancel(); }
+  if (soundEnabled) { 
+    if (!audioCtx) initAudio(); 
+    bgMusic.play().catch(e => console.log(e)); 
+  } else { 
+    bgMusic.pause(); 
+    if ('speechSynthesis' in window) speechSynthesis.cancel(); 
+  }
 }
 
 function playSound(type) {
