@@ -1,3 +1,6 @@
+// ============================================================================
+// БЛОК 1: СЛОВАРИ И МЕТКИ
+// ============================================================================
 const CLUE_LABELS = { 
   boredom: 'Скука', idealization_partial: 'Идеализация (частичная)', idealization: 'Идеализация', 
   avoidance: 'Избегание', public_image: 'Образ на публику', manic_obsession: 'Навязчивая идея', 
@@ -17,6 +20,9 @@ const CLUE_LABELS = {
   info_deficit: 'Дефицит информации', safety_need: 'Потребность в безопасности'
 };
 
+// ============================================================================
+// БЛОК 2: ТЕКСТЫ ДЛЯ ГЛАВНОГО ЭКРАНА (ТЕРМИНЫ И СОВЕТЫ)
+// ============================================================================
 const PSY_TERMS = [
   { term: "Проекция", def: "Защитный механизм, при котором мы приписываем другим людям свои собственные мысли, чувства или недостатки." },
   { term: "Эмпатия", def: "Способность понимать и разделять чувства другого человека, ставя себя на его место." },
@@ -33,6 +39,9 @@ const PSY_TIPS = [
   "Следите за языком тела. Открытая поза и зрительный контакт располагают клиента к доверию больше, чем слова."
 ];
 
+// ============================================================================
+// БЛОК 3: ГЛОССАРИЙ
+// ============================================================================
 const GLOSSARY = {
   "Идеализация": "Восприятие партнёра как идеального, закрывание глаз на недостатки.",
   "Людус": "Любовь-игра, где отношения воспринимаются как спорт или охота.",
@@ -49,6 +58,9 @@ const GLOSSARY = {
   "Локус контроля": "Склонность приписывать ответственность внешним обстоятельствам (экстернальный) или себе (интернальный)."
 };
 
+// ============================================================================
+// БЛОК 4: ДОСТИЖЕНИЯ
+// ============================================================================
 const ACHIEVEMENTS = [
   { id: 'first_case', title: 'Первое раскрытое дело', desc: 'Завершите любое дело', icon: '🏆' },
   { id: 'all_clues', title: 'Собрал все зацепки', desc: 'Пройдите дело на 100%', icon: '🔍' },
@@ -58,6 +70,9 @@ const ACHIEVEMENTS = [
   { id: 'empathy_master', title: 'Мастер эмпатии', desc: 'Достигните 10 уровня эмпатии', icon: '❤️' }
 ];
 
+// ============================================================================
+// БЛОК 5: ДЕЛА (CASES) - ИСПРАВЛЕНЫ ВСЕ ЗАГЛУШКИ
+// ============================================================================
 const CASES = {
   'opozdavshiy': {
     level: 'easy', title: 'Опаздывающий жених', clientName: 'Анна Смирнова', image: 'case_groom.jpg', minClues: 3, gender: 'female',
@@ -68,13 +83,13 @@ const CASES = {
           { id: 'q1', text: 'Как давно вы вместе?', answer: 'Три года. Он замечательный.', clue: null, score: 0, skill: null },
           { id: 'q2', text: 'Что вы чувствуете, когда думаете о будущих буднях?', answer: 'Скорее… скуку. Как будто все возможные разговоры уже произошли.', clue: 'boredom', score: 2, skill: 'empathy' },
           { id: 'q3', text: 'Есть ли у вас сомнения в партнёре как в человеке?', answer: 'Нет! Он никогда меня не подводил.', clue: 'idealization_partial', score: 1, skill: 'attention' },
-          { id: 'q1_empty', text: 'Вы уже обсуждали бюджет на свадьбу?', answer: 'Да, конечно. Мы всё распланировали.', clue: null, score: 0, skill: null }
+          { id: 'q1_empty', text: 'Вы уже обсуждали бюджет на свадьбу?', answer: 'Да, конечно. Мы всё распланировали до мелочей. Это не вызывает у меня тревоги.', clue: null, score: 0, skill: null }
       ]},
       { prompt: 'Шаг 2. Что спросите теперь?', questions: [
           { id: 'q4', text: 'Как вы познакомились? Что вас зацепило?', answer: 'Это было как в кино. Он был идеален. Я долго не верила, что мне так повезло.', clue: 'idealization', score: 2, skill: 'intellect' },
-          { id: 'q5', text: 'Вы говорили с партнёром о своих страхах?', answer: 'Ни разу. Боюсь, если скажу — он решит, что я не люблю.', clue: 'avoidance', score: 2, skill: 'deduction' },
-          { id: 'q6', text: 'Как ваши друзья относятся к вашим отношениям?', answer: 'Все говорят — вы красивая пара.', clue: 'public_image', score: 1, skill: 'attention' },
-          { id: 'q6_empty1', text: 'Вы уже выбрали дату свадьбы?', answer: 'Да, мы забронировали ресторан.', clue: null, score: 0, skill: null }
+          { id: 'q5', text: 'Вы говорили с партнёром о своих страхах?', answer: 'Ни разу. Боюсь, если скажу — он решит, что я не люблю его, и всё разрушится.', clue: 'avoidance', score: 2, skill: 'deduction' },
+          { id: 'q6', text: 'Как ваши друзья относятся к вашим отношениям?', answer: 'Все говорят — вы красивая пара, идеально подходите друг другу.', clue: 'public_image', score: 1, skill: 'attention' },
+          { id: 'q6_empty1', text: 'Вы уже выбрали дату свадьбы?', answer: 'Да, мы забронировали ресторан на август. Осталось только выбрать меню.', clue: null, score: 0, skill: null }
       ]}
     ],
     versions: [
@@ -96,12 +111,12 @@ const CASES = {
           { id: 'c1', text: 'Вам комфортно с ней проводить время?', answer: 'Да, очень. Нам легко вместе, мы можем говорить обо всём на свете.', clue: null, score: 0, skill: null },
           { id: 'c2', text: 'Чего именно вам сейчас не хватает?', answer: 'Той самой эйфории, бабочек. Сейчас всё стало слишком предсказуемым.', clue: 'dopamine_loss', score: 2, skill: 'empathy' },
           { id: 'c3', text: 'Появилось ли у вас раздражение к партнёру?', answer: 'Нет, она меня не раздражает. Просто я чувствую какую-то пустоту.', clue: 'routine', score: 1, skill: 'attention' },
-          { id: 'c4_empty', text: 'Вы изменяли ей?', answer: 'Нет, что вы, я никогда бы не стал.', clue: null, score: 0, skill: null }
+          { id: 'c4_empty', text: 'Вы изменяли ей?', answer: 'Нет, что вы, я никогда бы не стал. Я вообще не думаю об изменах.', clue: null, score: 0, skill: null }
       ]},
       { prompt: 'Шаг 2. Копнём глубже?', questions: [
           { id: 'c5', text: 'Если бы вам предложили расстаться сейчас, вы бы согласились?', answer: 'Нет... Наверное, нет. Мне страшно представить, что её не будет рядом.', clue: 'newness', score: 2, skill: 'intellect' },
           { id: 'c6', text: 'Вы обсуждали с ней это состояние?', answer: 'Нет. Боюсь её обидеть. Она же наверняка чувствует, что я стал холоднее.', clue: 'avoidance', score: 2, skill: 'deduction' },
-          { id: 'c7_empty', text: 'У вас есть общие планы на будущее?', answer: 'Да, мы планируем ремонт и отпуск.', clue: null, score: 0, skill: null }
+          { id: 'c7_empty', text: 'У вас есть общие планы на будущее?', answer: 'Да, мы планируем ремонт и отпуск. Всё идет своим чередом, как у всех.', clue: null, score: 0, skill: null }
       ]}
     ],
     versions: [
@@ -122,12 +137,12 @@ const CASES = {
       { prompt: 'Шаг 1. В чём главная сложность?', questions: [
           { id: 's1', text: 'Вы обсуждали ваши чувства с мужем?', answer: 'Нет. Зачем разрушать то, что стабильно? Вдруг он обидится?', clue: 'avoidance', score: 1, skill: 'attention' },
           { id: 's2', text: 'Почему вы так много выкладываете фото в соцсети?', answer: 'Наверное, хочется, чтобы все видели, какая у нас идеальная семья.', clue: 'performance', score: 2, skill: 'deduction' },
-          { id: 's3_empty', text: 'Кто обычно моет посуду?', answer: 'Мы по очереди.', clue: null, score: 0, skill: null }
+          { id: 's3_empty', text: 'Кто обычно моет посуду?', answer: 'Мы по очереди. В бытовом плане у нас полная идиллия, мы всё делим.', clue: null, score: 0, skill: null }
       ]},
       { prompt: 'Шаг 2. Что скрыто за фасадом?', questions: [
           { id: 's4', text: 'Вы боитесь остаться одна?', answer: 'Конечно. Это же лучше, чем быть одной.', clue: 'isolation', score: 2, skill: 'empathy' },
           { id: 's5', text: 'Есть ли у вас общие увлечения?', answer: 'Мы вместе смотрим сериалы. Но у каждого свои дела.', clue: 'routine', score: 1, skill: 'intellect' },
-          { id: 's6_empty', text: 'У вас есть дети?', answer: 'Пока нет, планируем.', clue: null, score: 0, skill: null }
+          { id: 's6_empty', text: 'У вас есть дети?', answer: 'Пока нет. Планируем в следующем году, когда закончим с ремонтом.', clue: null, score: 0, skill: null }
       ]}
     ],
     versions: [
@@ -148,11 +163,11 @@ const CASES = {
       { prompt: 'Шаг 1. Что мотивирует вас работать?', questions: [
           { id: 'w1', text: 'Вам нравится сама работа?', answer: 'Нет. Я делаю это ради денег и статуса. Это просто необходимость.', clue: 'motive_stimulus', score: 2, skill: 'intellect' },
           { id: 'w2', text: 'Было ли раньше что-то, что вас зажигало?', answer: 'Да, в начале карьеры я мечтал создавать крутые проекты. Но теперь это просто конвейер.', clue: 'lack_of_goal', score: 2, skill: 'empathy' },
-          { id: 'w3_empty', text: 'Сколько вы зарабатываете?', answer: 'Очень хорошо.', clue: null, score: 0, skill: null }
+          { id: 'w3_empty', text: 'Сколько вы зарабатываете?', answer: 'Очень хорошо. Могу позволить себе многое, но времени тратить это всё равно некуда.', clue: null, score: 0, skill: null }
       ]},
       { prompt: 'Шаг 2. Что вы чувствуете в конце дня?', questions: [
           { id: 'w4', text: 'Вы чувствуете удовлетворение?', answer: 'Только усталость и апатию.', clue: 'apathy', score: 2, skill: 'attention' },
-          { id: 'w5_empty', text: 'У вас есть хобби?', answer: 'Нет, на это нет времени.', clue: null, score: 0, skill: null },
+          { id: 'w5_empty', text: 'У вас есть хобби?', answer: 'Нет, на это нет времени. Раньше любил рыбалку, но теперь просто забыл, как это.', clue: null, score: 0, skill: null },
           { id: 'w6', text: 'Кто вас заставляет так работать?', answer: 'Я сам. Надо обеспечивать семью, быть успешным.', clue: 'external_locus', score: 1, skill: 'deduction' }
       ]}
     ],
@@ -174,11 +189,11 @@ const CASES = {
       { prompt: 'Шаг 1. Как вы реагируете на раздражители?', questions: [
           { id: 'ch1', text: 'Вы быстро заводитесь?', answer: 'Мгновенно. Сначала все нормально, а потом как вспышка.', clue: 'choleric', score: 2, skill: 'empathy' },
           { id: 'ch2', text: 'Долго ли вы злитесь?', answer: 'Нет, через 5 минут отпускает. Но за эти 5 минут я могу всё разрушить.', clue: 'unbalanced', score: 2, skill: 'intellect' },
-          { id: 'ch3_empty', text: 'Вы занимаетесь спортом?', answer: 'Иногда.', clue: null, score: 0, skill: null }
+          { id: 'ch3_empty', text: 'Вы занимаетесь спортом?', answer: 'Иногда бегаю по утрам. Но это не помогает снять внутреннее напряжение.', clue: null, score: 0, skill: null }
       ]},
       { prompt: 'Шаг 2. Что происходит после вспышки?', questions: [
           { id: 'ch4', text: 'Вы чувствуете вину?', answer: 'Да, мне стыдно. Но я не знаю, как остановиться в моменте.', clue: 'choleric', score: 2, skill: 'attention' },
-          { id: 'ch5_empty', text: 'У вас есть друзья?', answer: 'Мало, многие отвернулись.', clue: null, score: 0, skill: null },
+          { id: 'ch5_empty', text: 'У вас есть друзья?', answer: 'Мало, многие отвернулись. Боятся моих вспышек гнева.', clue: null, score: 0, skill: null },
           { id: 'ch6', text: 'Вы пробовали считать до десяти?', answer: 'Пробовал, но это не помогает, когда внутри кипит.', clue: 'unbalanced', score: 1, skill: 'deduction' }
       ]}
     ],
@@ -200,11 +215,11 @@ const CASES = {
       { prompt: 'Шаг 1. Что вас тревожит в работе?', questions: [
           { id: 'p1', text: 'Что случится, если вы допустите ошибку?', answer: 'Меня уволят, все поймут, что я некомпетентна. Это будет катастрофа.', clue: 'anxiety', score: 2, skill: 'empathy' },
           { id: 'p2', text: 'Вы всегда всё перепроверяете?', answer: 'Да, даже список покупок. Если что-то не по плану, я нервничаю.', clue: 'pedantic', score: 2, skill: 'attention' },
-          { id: 'p3_empty', text: 'Вы работаете одна?', answer: 'Да, в основном.', clue: null, score: 0, skill: null }
+          { id: 'p3_empty', text: 'Вы работаете одна?', answer: 'Да, в основном. Мне так спокойнее, никто не отвлекает от деталей.', clue: null, score: 0, skill: null }
       ]},
       { prompt: 'Шаг 2. Как вы оцениваете результат?', questions: [
           { id: 'p4', text: 'Вы когда-нибудь довольны своей работой?', answer: 'Редко. Мне всегда кажется, что можно было сделать лучше.', clue: 'perfectionism', score: 2, skill: 'intellect' },
-          { id: 'p5_empty', text: 'У вас есть хобби?', answer: 'Я коллекционирую марки, раскладываю их по каталогу.', clue: null, score: 0, skill: null },
+          { id: 'p5_empty', text: 'У вас есть хобби?', answer: 'Я коллекционирую марки, раскладываю их по каталогу. Всё должно быть строго по порядку.', clue: null, score: 0, skill: null },
           { id: 'p6', text: 'Вы боитесь критики?', answer: 'Очень. Любое замечание я воспринимаю как личное оскорбление.', clue: 'anxiety', score: 1, skill: 'deduction' }
       ]}
     ],
@@ -224,16 +239,16 @@ const CASES = {
     intro: 'Здравствуйте. Я встречаюсь с человеком всего 2 месяца, но я не могу без него. Я пишу ему по 40 сообщений в день, если он не отвечает — начинаю паниковать.',
     steps: [
       { prompt: 'Шаг 1. Что уточним?', questions: [
-          { id: 'm1', text: 'Как давно это состояние?', answer: 'Около месяца.', clue: null, score: 0, skill: null },
+          { id: 'm1', text: 'Как давно это состояние?', answer: 'Около месяца. Сначала было просто приятно, а потом как будто включился тумблер.', clue: null, score: 0, skill: null },
           { id: 'm2', text: 'Что вы чувствуете при молчании?', answer: 'Панику. Мне кажется, он меня бросает.', clue: 'anxiety', score: 2, skill: 'empathy' },
-          { id: 'm3', text: 'Есть ли у вас свои интересы?', answer: 'Раньше были. Сейчас нет.', clue: 'loss_of_self', score: 2, skill: 'attention' },
-          { id: 'm1_empty', text: 'Вы вместе работаете?', answer: 'Нет.', clue: null, score: 0, skill: null }
+          { id: 'm3', text: 'Есть ли у вас свои интересы?', answer: 'Раньше были. Сейчас нет, мне ничего не хочется, кроме него.', clue: 'loss_of_self', score: 2, skill: 'attention' },
+          { id: 'm1_empty', text: 'Вы вместе работаете?', answer: 'Нет, мы познакомились в кафе. Я работаю в другой сфере.', clue: null, score: 0, skill: null }
       ]},
       { prompt: 'Шаг 2. Копнём глубже?', questions: [
-          { id: 'm4', text: 'Вы ревнуете?', answer: 'Очень. Я проверяю его соцсети.', clue: 'jealousy', score: 2, skill: 'deduction' },
-          { id: 'm5', text: 'Было ли такое раньше?', answer: 'Нет.', clue: null, score: 0, skill: null },
+          { id: 'm4', text: 'Вы ревнуете?', answer: 'Очень. Я проверяю его соцсети, читаю переписки.', clue: 'jealousy', score: 2, skill: 'deduction' },
+          { id: 'm5', text: 'Было ли такое раньше?', answer: 'Нет, раньше я всегда была сдержанной в отношениях.', clue: null, score: 0, skill: null },
           { id: 'm6', text: 'Что вы чувствуете вместе?', answer: 'Эйфорию. А потом жуткую ломку.', clue: 'manic_obsession', score: 2, skill: 'intellect' },
-          { id: 'm5_empty', text: 'Как зовут партнёра?', answer: 'Алексей.', clue: null, score: 0, skill: null }
+          { id: 'm5_empty', text: 'Как зовут партнёра?', answer: 'Его зовут Алексей. Он работает в IT.', clue: null, score: 0, skill: null }
       ]}
     ],
     versions: [
@@ -254,12 +269,12 @@ const CASES = {
       { prompt: 'Шаг 1. Как вы выражаете недовольство?', questions: [
           { id: 'pa1', text: 'Почему вы молчите вместо разговора?', answer: 'Я не хочу скандала. Пусть сам догадается, что он сделал не так. Так безопаснее.', clue: 'passive', score: 2, skill: 'empathy' },
           { id: 'pa2', text: 'Вы чувствуете себя жертвой?', answer: 'Конечно. Я всё делаю для семьи, а он неблагодарный.', clue: 'karpman', score: 2, skill: 'intellect' },
-          { id: 'pa3_empty', text: 'У вас есть дети?', answer: 'Нет.', clue: null, score: 0, skill: null }
+          { id: 'pa3_empty', text: 'У вас есть дети?', answer: 'Нет, детей пока нет. Мы живем вдвоем.', clue: null, score: 0, skill: null }
       ]},
       { prompt: 'Шаг 2. Что вы чувствуете, когда он пытается помириться?', questions: [
           { id: 'pa4', text: 'Вам нравится, когда он чувствует вину?', answer: 'Да, в этот момент он более внимателен ко мне. Значит, ему не всё равно.', clue: 'control', score: 2, skill: 'attention' },
           { id: 'pa5', text: 'Вы наказываете его молчанием?', answer: 'Наверное, да. Это единственный способ заставить его что-то сделать.', clue: 'passive', score: 1, skill: 'deduction' },
-          { id: 'pa6_empty', text: 'Кто в семье зарабатывает больше?', answer: 'Он.', clue: null, score: 0, skill: null }
+          { id: 'pa6_empty', text: 'Кто в семье зарабатывает больше?', answer: 'Он. У него более высокооплачиваемая работа.', clue: null, score: 0, skill: null }
       ]}
     ],
     versions: [
@@ -280,11 +295,11 @@ const CASES = {
       { prompt: 'Шаг 1. Почему вы не идёте работать?', questions: [
           { id: 'es1', text: 'Чего вы боитесь в работе?', answer: 'Того, что у меня не получится. Что я потрачу время зря. Или что начальник будет мной командовать.', clue: 'responsibility', score: 2, skill: 'empathy' },
           { id: 'es2', text: 'Учеба дает вам безопасность?', answer: 'Да, пока я студент, с меня взятки гладки. Я всегда могу сказать, что я ещё учусь.', clue: 'subject', score: 2, skill: 'intellect' },
-          { id: 'es3_empty', text: 'Какое у вас образование?', answer: 'Юридическое.', clue: null, score: 0, skill: null }
+          { id: 'es3_empty', text: 'Какое у вас образование?', answer: 'Юридическое. Но я им никогда не пользовался.', clue: null, score: 0, skill: null }
       ]},
       { prompt: 'Шаг 2. Вы чувствуете себя взрослым?', questions: [
           { id: 'es4', text: 'Кто оплачивает вашу учебу?', answer: 'Родители. Я пока не могу себя обеспечивать.', clue: 'responsibility', score: 2, skill: 'attention' },
-          { id: 'es5_empty', text: 'Вы живете один?', answer: 'Нет, с родителями.', clue: null, score: 0, skill: null },
+          { id: 'es5_empty', text: 'Вы живете один?', answer: 'Нет, с родителями. Снимать жилье дорого, а работа пока не позволяет.', clue: null, score: 0, skill: null },
           { id: 'es6', text: 'Вы боитесь провала?', answer: 'Панически. Лучше я буду учиться, чем попробую и провалюсь.', clue: 'subject', score: 1, skill: 'deduction' }
       ]}
     ],
@@ -306,11 +321,11 @@ const CASES = {
       { prompt: 'Шаг 1. Что вызывает панику?', questions: [
           { id: 'pan1', text: 'Что вы чувствуете, когда нет информации?', answer: 'Ужас. Мозг рисует самые страшные картины. Мне нужно контролировать всё.', clue: 'info_deficit', score: 2, skill: 'empathy' },
           { id: 'pan2', text: 'Насколько важна для вас безопасность?', answer: 'Это самое главное. Я не переношу неопределенность.', clue: 'safety_need', score: 2, skill: 'intellect' },
-          { id: 'pan3_empty', text: 'Вы работаете?', answer: 'Да, на удаленке.', clue: null, score: 0, skill: null }
+          { id: 'pan3_empty', text: 'Вы работаете?', answer: 'Да, на удаленке. Но из-за паники мне сложно сосредоточиться на задачах.', clue: null, score: 0, skill: null }
       ]},
       { prompt: 'Шаг 2. Вы контролируете его?', questions: [
           { id: 'pan4', text: 'Вы проверяете его геолокацию?', answer: 'Да, постоянно. Иначе я не успокоюсь.', clue: 'control', score: 2, skill: 'attention' },
-          { id: 'pan5_empty', text: 'Вы принимаете успокоительные?', answer: 'Иногда.', clue: null, score: 0, skill: null },
+          { id: 'pan5_empty', text: 'Вы принимаете успокоительные?', answer: 'Иногда пью валерьянку, но она помогает слабо.', clue: null, score: 0, skill: null },
           { id: 'pan6', text: 'Вы понимаете, что это нелогично?', answer: 'Да, умом понимаю, но тело реагирует само.', clue: 'info_deficit', score: 1, skill: 'deduction' }
       ]}
     ],
@@ -332,12 +347,12 @@ const CASES = {
       { prompt: 'Шаг 1. Что уточним?', questions: [
           { id: 'cod1', text: 'Чем вы занимаетесь в свободное время?', answer: 'У меня нет свободного времени. Всё время уходит на его проблемы.', clue: 'loss_of_self', score: 2, skill: 'empathy' },
           { id: 'cod2', text: 'Вы чувствуете ответственность за него?', answer: 'Конечно! Если я не заберу его, его уволят.', clue: 'rescue', score: 2, skill: 'intellect' },
-          { id: 'cod3_empty', text: 'У вас есть дети?', answer: 'Да, сын.', clue: null, score: 0, skill: null }
+          { id: 'cod3_empty', text: 'У вас есть дети?', answer: 'Да, сын. Он уже взрослый, живет отдельно.', clue: null, score: 0, skill: null }
       ]},
       { prompt: 'Шаг 2. Как вы себя чувствуете?', questions: [
           { id: 'cod4', text: 'Вы контролируете его телефон?', answer: 'Да, я должна знать, где он. Иначе я не усну.', clue: 'control', score: 2, skill: 'deduction' },
           { id: 'cod5', text: 'Вы пробовали жить своей жизнью?', answer: 'Мне кажется, я эгоистка, если думаю о себе.', clue: 'isolation', score: 1, skill: 'attention' },
-          { id: 'cod6_empty', text: 'Как давно вы вместе?', answer: '8 лет.', clue: null, score: 0, skill: null }
+          { id: 'cod6_empty', text: 'Как давно вы вместе?', answer: '8 лет. Из них 5 лет он пьет.', clue: null, score: 0, skill: null }
       ]}
     ],
     versions: [
@@ -358,11 +373,11 @@ const CASES = {
       { prompt: 'Шаг 1. В чём причина развода?', questions: [
           { id: 'nar1', text: 'Вы интересуетесь ее чувствами?', answer: 'Зачем? Я даю ей деньги и статус. Она просто истерит.', clue: 'lack_of_empathy', score: 2, skill: 'empathy' },
           { id: 'nar2', text: 'Вы просили прощения?', answer: 'За что? Я никогда не ошибаюсь.', clue: 'grandiosity', score: 2, skill: 'intellect' },
-          { id: 'nar3_empty', text: 'Сколько лет вы женаты?', answer: '5 лет.', clue: null, score: 0, skill: null }
+          { id: 'nar3_empty', text: 'Сколько лет вы женаты?', answer: '5 лет. Я столько для нее сделал.', clue: null, score: 0, skill: null }
       ]},
       { prompt: 'Шаг 2. Как вы относитесь к критике?', questions: [
           { id: 'nar4', text: 'Что вы чувствуете при критике?', answer: 'Злость. Я хочу доказать, что критикующий ничтожество.', clue: 'devaluation', score: 2, skill: 'deduction' },
-          { id: 'nar5_empty', text: 'У вас есть друзья?', answer: 'Партнеры по бизнесу.', clue: null, score: 0, skill: null },
+          { id: 'nar5_empty', text: 'У вас есть друзья?', answer: 'Партнеры по бизнесу. Настоящих друзей нет, мне они не нужны.', clue: null, score: 0, skill: null },
           { id: 'nar6', text: 'Вам важно восхищение?', answer: 'Конечно, я привык быть в центре внимания.', clue: 'public_image', score: 1, skill: 'attention' }
       ]}
     ],
@@ -384,11 +399,11 @@ const CASES = {
       { prompt: 'Шаг 1. Почему вы перестали искать?', questions: [
           { id: 'hel1', text: 'Что вы чувствуете при отказе?', answer: 'Апатию. Подтверждение того, что я никому не нужен.', clue: 'apathy', score: 2, skill: 'empathy' },
           { id: 'hel2', text: 'Кто виноват?', answer: 'Кризис, плохие HR, невезение. От меня ничего не зависит.', clue: 'external_locus', score: 2, skill: 'intellect' },
-          { id: 'hel3_empty', text: 'Вы пробовали менять профессию?', answer: 'Нет, это сложно.', clue: null, score: 0, skill: null }
+          { id: 'hel3_empty', text: 'Вы пробовали менять профессию?', answer: 'Нет, это сложно. Нужно снова учиться, а у меня нет сил.', clue: null, score: 0, skill: null }
       ]},
       { prompt: 'Шаг 2. Заглянем в прошлое?', questions: [
           { id: 'hel4', text: 'Вы всегда были пассивным?', answer: 'Нет, после серии неудач я понял, что бесполезно биться.', clue: 'failure_projection', score: 2, skill: 'deduction' },
-          { id: 'hel5_empty', text: 'У вас есть хобби?', answer: 'Только игры.', clue: null, score: 0, skill: null },
+          { id: 'hel5_empty', text: 'У вас есть хобби?', answer: 'Только игры. В них я хоть что-то контролирую.', clue: null, score: 0, skill: null },
           { id: 'hel6', text: 'Как давно вы сдались?', answer: 'Полгода назад.', clue: 'apathy', score: 1, skill: 'attention' }
       ]}
     ],
@@ -410,11 +425,11 @@ const CASES = {
       { prompt: 'Шаг 1. Что уточним?', questions: [
           { id: 'imp1', text: 'У вас есть опыт?', answer: 'Да, 5 лет. Но это просто везение.', clue: 'impostor_syndrome', score: 2, skill: 'empathy' },
           { id: 'imp2', text: 'Вы довольны работой?', answer: 'Нет, я всегда нахожу ошибки и переделываю.', clue: 'perfectionism', score: 2, skill: 'attention' },
-          { id: 'imp3_empty', text: 'Сколько вы зарабатываете?', answer: 'Достаточно.', clue: null, score: 0, skill: null }
+          { id: 'imp3_empty', text: 'Сколько вы зарабатываете?', answer: 'Достаточно. Но деньги не помогают мне чувствовать себя увереннее.', clue: null, score: 0, skill: null }
       ]},
       { prompt: 'Шаг 2. Как вы реагируете на похвалу?', questions: [
           { id: 'imp4', text: 'Что чувствуете при похвале?', answer: 'Неловкость. Они не знают, какая я некомпетентная.', clue: 'devaluation_of_success', score: 2, skill: 'deduction' },
-          { id: 'imp5_empty', text: 'Как к вам относятся коллеги?', answer: 'Хорошо.', clue: null, score: 0, skill: null },
+          { id: 'imp5_empty', text: 'Как к вам относятся коллеги?', answer: 'Хорошо. Но я думаю, они просто вежливые.', clue: null, score: 0, skill: null },
           { id: 'imp6', text: 'Вы боитесь провала?', answer: 'Панически.', clue: 'anxiety', score: 1, skill: 'intellect' }
       ]}
     ],
@@ -430,6 +445,9 @@ const CASES = {
   }
 };
 
+// ============================================================================
+// БЛОК 6: ЛЕКЦИИ (LECTURES)
+// ============================================================================
 const LECTURES = {
   'clue_hunting': {
     level: 'base', title: 'Как находить зацепки', image: 'lec_clues.jpg',
