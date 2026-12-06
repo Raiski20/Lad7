@@ -1,3 +1,17 @@
+// --- ФИКС ДЛЯ ANDROID (ВЫСОТА ЭКРАНА И СВАЙПЫ) ---
+if (window.Telegram && window.Telegram.WebApp) {
+  const app = window.Telegram.WebApp;
+  app.ready();
+  app.expand();
+  if (app.disableVerticalSwipes) app.disableVerticalSwipes();
+  
+  const setHeight = () => {
+    document.documentElement.style.setProperty('--tg-viewport-stable-height', app.viewportStableHeight + 'px');
+  };
+  setHeight();
+  app.onEvent('viewportChanged', setHeight);
+}
+
 // --- ЗАЩИТА ОТ ЗАВИСАНИЯ ПРЕЛОАДЕРА ---
 function hideSplash() {
   const splash = document.getElementById('splash-screen');
@@ -7,24 +21,15 @@ function hideSplash() {
   }
 }
 
-// Скрываем прелоадер через 1.5 секунды, даже если скрипты упали с ошибкой
+// Страховка: скрываем экран загрузки через 1.5 секунды в любом случае
 setTimeout(hideSplash, 1500);
 
-// Инициализация Telegram API
-if (window.Telegram && window.Telegram.WebApp) {
-  window.Telegram.WebApp.ready();
-  window.Telegram.WebApp.expand();
-  if (window.Telegram.WebApp.disableVerticalSwipes) {
-    window.Telegram.WebApp.disableVerticalSwipes();
-  }
-}
-
-// Если страница загрузилась быстро, скрываем прелоадер сразу
+// Скрываем быстрее, если страница загрузилась быстро
 window.addEventListener('DOMContentLoaded', () => {
   setTimeout(hideSplash, 800); 
 });
 
-let view = 'home'; 
+let view = 'home';  
 let activeCaseId = null;
 let activeLectureId = null; 
 let state = null;

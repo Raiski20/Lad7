@@ -5,7 +5,9 @@ html, body {
   overflow: hidden; touch-action: manipulation;
 }
 .app-wrapper { 
-  position: relative; width: 100%; max-width: 480px; height: 100dvh; max-height: 854px; 
+  position: relative; width: 100%; max-width: 480px; 
+  height: var(--tg-viewport-stable-height, 100dvh); /* Вот эта строка */
+  max-height: 854px; 
   aspect-ratio: 9/16; background: #3a4a3d; overflow: hidden; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); 
 }
 .app-wrapper::before { content: ''; position: absolute; top: 0; left: 0; right: 0; bottom: 0; z-index: 0; background-image: url('bg.jpg'); background-size: cover; background-position: center; }
