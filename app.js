@@ -693,9 +693,7 @@ function renderCase() {
 }
 
 function renderIntro() { 
-  root.innerHTML = `${clientBrief()}<button class="action" id="btn-start-interview">Начать приём</button>`; 
-  const btn = document.getElementById('btn-start-interview');
-  if (btn) bindTap(btn, startInterview);
+  root.innerHTML = `${clientBrief()}<button class="action" onclick="startInterview()">Начать приём</button>`; 
 }
 
 function renderQuestion(stepNum) {
@@ -719,7 +717,7 @@ function renderQuestion(stepNum) {
     </div>
   `}).join('');
 
-  const buttons = availableQuestions.map(q => `<button class="action q-btn" data-qid="${q.id}">${q.text}</button>`).join('');
+  const buttons = availableQuestions.map(q => `<button class="action" onclick="ask('${q.id}')">${q.text}</button>`).join('');
   
   root.innerHTML = `
     ${clientBrief()}
@@ -734,15 +732,11 @@ function renderQuestion(stepNum) {
     </div>
     <div style="font-size: 12px; color: #b8c4b3; margin-top: 10px; text-align: center;">Очки: ${state.score} · Зацепок: ${state.clues.size}</div>
   `;
-
-  document.querySelectorAll('.q-btn').forEach(btn => {
-    bindTap(btn, () => ask(btn.dataset.qid));
-  });
 }
 
 function renderEvent() {
   const ev = state.pendingEvent;
-  const optionsHtml = ev.options.map((opt, index) => `<button class="action e-btn" data-eid="${index}">${opt.text}</button>`).join('');
+  const optionsHtml = ev.options.map((opt, index) => `<button class="action" onclick="resolveEvent(${index})">${opt.text}</button>`).join('');
   root.innerHTML = `
     ${clientBrief()}
     ${trustBarHtml()}
@@ -752,10 +746,6 @@ function renderEvent() {
       ${optionsHtml}
     </div>
   `;
-
-  document.querySelectorAll('.e-btn').forEach(btn => {
-    bindTap(btn, () => resolveEvent(parseInt(btn.dataset.eid)));
-  });
 }
 
 function renderFail() {
@@ -770,7 +760,7 @@ function renderFail() {
 }
 
 function renderVersion() { 
-  const buttons = CASES[activeCaseId].versions.map(v => `<button class="action v-btn" data-vid="${v.id}">${v.text}</button>`).join(''); 
+  const buttons = CASES[activeCaseId].versions.map(v => `<button class="action" onclick="chooseVersion('${v.id}')">${v.text}</button>`).join(''); 
   root.innerHTML = `
     ${clientBrief()}
     ${trustBarHtml()}
@@ -780,10 +770,6 @@ function renderVersion() {
     </div>
     <div style="font-size: 12px; color: #b8c4b3; margin-top: 10px; text-align: center;">Очки: ${state.score} · Зацепок: ${state.clues.size}</div>
   `; 
-
-  document.querySelectorAll('.v-btn').forEach(btn => {
-    bindTap(btn, () => chooseVersion(btn.dataset.vid));
-  });
 }
 
 function renderReview() {
