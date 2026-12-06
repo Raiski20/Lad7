@@ -771,3 +771,44 @@ function renderReview() {
 trackVisit(); 
 resetCase(); 
 render();
+// --- ВСПЛЫВАЮЩЕЕ ОКНО С ПРАВИЛАМИ ---
+function showRulesModal() {
+  // Если окно уже открыто, не открываем второе
+  if (document.getElementById('rules-modal')) return;
+
+  const overlay = document.createElement('div');
+  overlay.id = 'rules-modal';
+  overlay.className = 'achievement-overlay'; 
+  overlay.style.zIndex = '10000';
+  
+  overlay.innerHTML = `
+    <div class="card" style="max-width: 400px; width: 90%; max-height: 85vh; overflow-y: auto; background: #1a221c; border: 1px solid #9dcf9f; text-align: left;">
+      <h2 style="font-size: 20px; color: #e8ebd9; margin-top: 0; text-align: center;">Добро пожаловать!</h2>
+      
+      <p style="font-size: 14px; color: #d0dac9; line-height: 1.6; text-align: center;">
+        Вы — психолог-детектив. Ваша задача — провести интервью, собрать зацепки и раскрыть тайну клиента.
+      </p>
+      
+      <div style="background: rgba(255,255,255,0.05); padding: 12px; border-radius: 8px; margin: 15px 0;">
+        <div style="color: #9dcf9f; font-weight: bold; margin-bottom: 8px;">🔍 Как играть:</div>
+        <ul style="font-size: 13px; color: #d0dac9; padding-left: 20px; margin: 0; line-height: 1.5;">
+          <li>Задавайте вопросы из списка.</li>
+          <li>Ищите важные «зацепки» в ответах.</li>
+          <li>Следите за шкалой доверия.</li>
+          <li>В конце выберите верную версию.</li>
+        </ul>
+      </div>
+      
+      <p style="font-size: 13px; color: #d4b872; font-style: italic; text-align: center;">
+        🎧 Совет: на iPhone включите звук, чтобы услышать голоса клиентов.
+      </p>
+      
+      <button class="action" style="margin-top: 10px; background: #5a6a5e; text-align: center;" onclick="document.getElementById('rules-modal').remove()">Понятно, начать!</button>
+    </div>
+  `;
+  
+  document.body.appendChild(overlay);
+}
+
+// Вызываем окно с правилами через 1.5 секунды после загрузки (когда исчезнет прелоадер)
+setTimeout(showRulesModal, 1500);
