@@ -1,35 +1,4 @@
-// --- ФИКС ДЛЯ ANDROID (ВЫСОТА ЭКРАНА И СВАЙПЫ) ---
-if (window.Telegram && window.Telegram.WebApp) {
-  const app = window.Telegram.WebApp;
-  app.ready();
-  app.expand();
-  if (app.disableVerticalSwipes) app.disableVerticalSwipes();
-  
-  const setHeight = () => {
-    document.documentElement.style.setProperty('--tg-viewport-stable-height', app.viewportStableHeight + 'px');
-  };
-  setHeight();
-  app.onEvent('viewportChanged', setHeight);
-}
-
-// --- ЗАЩИТА ОТ ЗАВИСАНИЯ ПРЕЛОАДЕРА ---
-function hideSplash() {
-  const splash = document.getElementById('splash-screen');
-  if (splash) {
-    splash.style.opacity = '0';
-    setTimeout(() => { if(splash.parentNode) splash.remove(); }, 500);
-  }
-}
-
-// Страховка: скрываем экран загрузки через 1.5 секунды в любом случае
-setTimeout(hideSplash, 1500);
-
-// Скрываем быстрее, если страница загрузилась быстро
-window.addEventListener('DOMContentLoaded', () => {
-  setTimeout(hideSplash, 800); 
-});
-
-let view = 'home';  
+ 
 let activeCaseId = null;
 let activeLectureId = null; 
 let state = null;
@@ -321,9 +290,9 @@ function renderHome() {
   const goalCompleted = todayCases > 0;
 
   root.innerHTML = `
-    <div class="menu-grid">
-      <button class="menu-card" onclick="openCaseMenu()"><strong>Приём</strong><span>Выбрать дело</span></button>
-      <button class="menu-card" onclick="openStudy()"><strong>Изучаю</strong><span>Лекции и теория</span></button>
+       <div class="menu-grid">
+      <button class="menu-card" onclick="openCaseMenu()" ontouchstart="openCaseMenu()"><strong>Приём</strong><span>Выбрать дело</span></button>
+      <button class="menu-card" onclick="openStudy()" ontouchstart="openStudy()"><strong>Изучаю</strong><span>Лекции и теория</span></button>
     </div>
     <div class="card" style="margin-top: 16px;">
       <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 12px;">
