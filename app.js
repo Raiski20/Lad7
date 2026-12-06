@@ -1,7 +1,10 @@
-// В самом начале app.js или после загрузки DOM
-if (window.Telegram?.WebApp) {
+// Инициализация Telegram API (для работы на Android)
+if (window.Telegram && window.Telegram.WebApp) {
   window.Telegram.WebApp.ready();
-  window.Telegram.WebApp.expand(); // Развернуть на весь экран
+  window.Telegram.WebApp.expand();
+  if (window.Telegram.WebApp.disableVerticalSwipes) {
+    window.Telegram.WebApp.disableVerticalSwipes();
+  }
 }
 
 let view = 'home'; 
@@ -12,14 +15,15 @@ let currentLevelFilter = 'easy';
 let currentLectureFilter = 'base';
 let lastWonCaseId = null;
 let lastCompletedLectureId = null; 
+let achievementQueue = []; // Очередь достижений для попапа
 
-// --- ОЗВУЧКА И ПОДПИСКА ---
 let soundEnabled = localStorage.getItem('cabinet_sound') !== 'false';
 let hasSubscription = localStorage.getItem('sub_active') === '1';
-const TRIAL_CASE_ID = 'maniac'; // Пробное дело с озвучкой (среднее, женское)
+const TRIAL_CASE_ID = 'maniac'; 
 
+// Озвучка (доступна всем, если хотите по подписке — измените логику)
 function canVoice(caseId) {
-  return hasSubscription || caseId === TRIAL_CASE_ID;
+  return hasSubscription || caseId === TRIAL_CASE_ID; // Озвучка только с подпиской или в пробном деле
 }
 
 function speak(text, gender) {
@@ -27,7 +31,7 @@ function speak(text, gender) {
   const ru = speechSynthesis.getVoices().filter(v => v.lang.toLowerCase().startsWith('ru'));
   if (!ru.length) return;
 
-  speechSynthesis.cancel(); // Перебиваем предыдущую реплику
+  speechSynthesis.cancel(); 
   const u = new SpeechSynthesisUtterance(text);
   u.lang = 'ru-RU';
   u.volume = 0.9;
@@ -49,8 +53,7 @@ if ('speechSynthesis' in window) {
 
 let audioCtx = null;
 const bgMusic = new Audio('bg_music.mp3');
-bgMusic.loop = true; 
-bgMusic.volume = 0.05; 
+bgMusic.loop = true; bgMusic.volume = 0.05; 
 
 function initAudio() {
   if (audioCtx) return;
@@ -105,7 +108,6 @@ function vibrate(type) {
   }
 }
 
-// --- СЛУЧАЙНЫЕ СОБЫТИЯ ---
 const EVENTS = [
   { id: 'silence', text: 'Клиент внезапно замолкает и отводит взгляд в сторону.', options: [ { text: 'Сделать паузу и дать ему время', effect: 10 }, { text: 'Сразу задать следующий вопрос', effect: -10 }, { text: 'Мягко спросить: «О чём вы сейчас думаете?»', effect: 5 } ]},
   { id: 'cry', text: 'Клиент начинает плакать, закрывая лицо руками.', options: [ { text: 'Молча предложить воду и салфетки', effect: 10 }, { text: 'Сказать: «Успокойтесь, возьмите себя в руки»', effect: -15 }, { text: 'Спросить: «Что именно вызвало эти слёзы?»', effect: 5 } ]},
@@ -145,24 +147,73 @@ function resetAllProgress() {
   if(confirm("Вы уверены, что хотите полностью сбросить весь прогресс, дела и навыки?")) { localStorage.clear(); location.reload(); }
 }
 
+// --- ДОСТИЖЕНИЯ ---
 function checkAchievements() {
   let unlocked = JSON.parse(localStorage.getItem('cabinet_achievements') || '[]');
   let newUnlocked = false;
+  
   const completedCases = JSON.parse(localStorage.getItem('cabinet_completed_cases') || '[]');
   const completedLectures = JSON.parse(localStorage.getItem('cabinet_completed_lectures') || '[]');
   const skills = getSkills();
   const hour = new Date().getHours();
-  const addAch = (id) => { if (!unlocked.includes(id)) { unlocked.push(id); newUnlocked = true; } };
+  
+  const addAch = (id) => {
+    if (!unlocked.includes(id)) {
+      unlocked.push(id);
+      if (!achievementQueue.includes(id)) achievementQueue.push(id);
+      newUnlocked = true;
+    }
+  };
 
   if (completedCases.length >= 1) addAch('first_case');
   let hasPerfect = false;
-  for (let id in CASES) { const prog = JSON.parse(localStorage.getItem('cabinet_progress') || '{}'); if (prog[id] === 100) hasPerfect = true; }
+  for (let id in CASES) {
+    const prog = JSON.parse(localStorage.getItem('cabinet_progress') || '{}');
+    if (prog[id] === 100) hasPerfect = true;
+  }
   if (hasPerfect) addAch('all_clues');
   if (completedLectures.length >= 5) addAch('five_lectures');
   if (hour >= 3 && hour < 5) addAch('night_psychologist');
   if (skills.empathy >= 10) addAch('empathy_master');
   
-  if (newUnlocked) { localStorage.setItem('cabinet_achievements', JSON.stringify(unlocked)); playSound('success'); vibrate('success'); }
+  if (newUnlocked) {
+    localStorage.setItem('cabinet_achievements', JSON.stringify(unlocked));
+    playSound('success');
+    vibrate('success');
+  }
+}
+
+function showNextAchievement() {
+  if (achievementQueue.length === 0) return;
+  const achId = achievementQueue[0];
+  const ach = ACHIEVEMENTS.find(a => a.id === achId);
+  if (!ach) { achievementQueue.shift(); return showNextAchievement(); }
+
+  const overlay = document.createElement('div');
+  overlay.className = 'achievement-overlay';
+  overlay.innerHTML = `
+    <div class="ach-card ach-unlocked" style="transform: scale(1.1); transition: transform 0.3s; max-width: 320px; margin: 0 auto; box-shadow: 0 10px 30px rgba(0,0,0,0.8);">
+      <div class="stamp-done stamp-animate ach-stamp" style="font-size: 14px; padding: 4px 12px;">Получено</div>
+      <div class="ach-icon" style="font-size: 40px;">${ach.icon}</div>
+      <div class="ach-text">
+        <div class="ach-title" style="color:#2b2b2b; text-transform:uppercase; font-size: 16px;">${ach.title}</div>
+        <div class="ach-desc" style="color:#555; font-size: 13px;">${ach.desc}</div>
+      </div>
+    </div>
+    <button class="action" style="margin-top:20px; background:#4a5a50; color:#fff; border:none; text-align:center;" onclick="closeAchievementPopup()">Отлично!</button>
+  `;
+  document.body.appendChild(overlay);
+}
+
+function closeAchievementPopup() {
+  const overlay = document.querySelector('.achievement-overlay');
+  if (overlay) overlay.remove();
+  achievementQueue.shift();
+  if (achievementQueue.length > 0) {
+    setTimeout(showNextAchievement, 300);
+  } else {
+    render();
+  }
 }
 
 const root = document.getElementById('app');
@@ -184,13 +235,18 @@ function render() {
     else if (view === 'glossary') { backBtn.innerHTML = '← К лекциям'; backBtn.onclick = openStudy; } 
     else { backBtn.innerHTML = '← В меню'; backBtn.onclick = goHome; }
   }
-  if (view === 'home') return renderHome();
-  if (view === 'study') return renderStudy();
-  if (view === 'lecture') return renderLecture();
-  if (view === 'achievements') return renderAchievements();
-  if (view === 'glossary') return renderGlossary();
-  if (view === 'case') return activeCaseId ? renderCase() : renderCaseMenu();
-  if (view === 'stats') return renderStats();
+  
+  if (view === 'home') renderHome();
+  else if (view === 'study') renderStudy();
+  else if (view === 'lecture') renderLecture();
+  else if (view === 'achievements') renderAchievements();
+  else if (view === 'glossary') renderGlossary();
+  else if (view === 'case') activeCaseId ? renderCase() : renderCaseMenu();
+  else if (view === 'stats') renderStats();
+
+  setTimeout(() => {
+    if (achievementQueue.length > 0) showNextAchievement();
+  }, 500);
 }
 
 function goHome() { playSound('click'); speechSynthesis.cancel(); view = 'home'; activeCaseId = null; activeLectureId = null; resetCase(); render(); }
@@ -242,9 +298,6 @@ function renderHome() {
   const todayCases = counters[todayStr] ? counters[todayStr].cases : 0;
   const goalCompleted = todayCases > 0;
 
-  // Кнопка активации подписки для теста (скрыть в релизе)
-  const subBtn = hasSubscription ? `<div style="text-align:center; color:#9dcf9f; font-size:12px; margin-top:10px;">⭐ Подписка активна</div>` : `<button class="action" onclick="localStorage.setItem('sub_active', '1'); location.reload();" style="text-align:center; background:rgba(157,207,159,0.2); border-color:#9dcf9f; font-size:12px; padding:8px; margin-top:10px;">⭐ Активировать подписку (тест)</button>`;
-
   root.innerHTML = `
     <div class="menu-grid">
       <button class="menu-card" onclick="openCaseMenu()"><strong>Приём</strong><span>Выбрать дело</span></button>
@@ -258,7 +311,6 @@ function renderHome() {
       </div>
       <div style="font-size: 10px; color: #a8b5a5; display: flex; justify-content: space-between; margin-bottom: 4px;"><span>Прогресс</span><span>${nextLevelText}</span></div>
       <div style="width: 100%; height: 6px; background: rgba(255,255,255,.1); border-radius: 3px; overflow: hidden;"><div style="height: 100%; background: #d4b872; width: ${Math.min(progressToNext, 100)}%; transition: width 0.3s;"></div></div>
-      ${subBtn}
     </div>
     <div class="card" style="margin-top: 10px; display: flex; justify-content: space-between; align-items: center; background: ${goalCompleted ? 'rgba(40,60,45,0.9)' : 'rgba(26,34,28,.85)'};">
       <div><div style="font-size: 11px; color: #a8b5a5; text-transform: uppercase; margin-bottom: 4px;">Цель на сегодня</div><div style="font-size: 13px; color: #e8ebd9;">Провести 1 приём</div></div>
@@ -291,19 +343,19 @@ function renderCaseMenu() {
     const isJustWon = id === lastWonCaseId;
     const showStamp = displayPercent === 100 || isJustWon;
     let stampHtml = ''; let cardClass = "case-card";
+    
     if (showStamp) {
         let stampClass = "stamp-done";
-        if (isJustWon) { cardClass += " card-animate"; stampClass += " stamp-animate"; setTimeout(() => { playSound('win'); vibrate('win'); }, 100); lastWonCaseId = null; }
+        if (isJustWon) { 
+            cardClass += " card-animate"; 
+            stampClass += " stamp-animate"; 
+            setTimeout(() => { playSound('win'); vibrate('win'); }, 100); 
+            lastWonCaseId = null; 
+        }
         stampHtml = `<div class="${stampClass}">Выполнено</div>`;
     }
     
-    // Значок "Пробная озвучка" для среднего дела
-    let voiceBadge = '';
-    if (id === TRIAL_CASE_ID && !hasSubscription) {
-      voiceBadge = `<div style="position:absolute; bottom:10px; right:10px; background:rgba(212,184,114,0.9); color:#2b2b2b; padding:2px 6px; border-radius:4px; font-size:10px; font-weight:bold;">🔊 Пробная озвучка</div>`;
-    }
-
-    return `<div class="${cardClass}" onclick="startCase('${id}')" style="cursor: pointer;">${stampHtml}<div class="case-card-img" style="background-image: url('${c.image}');"></div><div class="case-card-content"><div class="case-card-title">${c.title}</div><div class="case-card-info">Клиент: ${c.clientName}</div><div class="case-progress-wrap"><div class="case-progress-text"><span>ПРОГРЕСС</span><span>${displayPercent}%</span></div><div class="case-progress-bar"><div class="case-progress-fill" style="width: ${displayPercent}%;"></div></div></div>${voiceBadge}</div></div>`;
+    return `<div class="${cardClass}" onclick="startCase('${id}')" style="cursor: pointer;">${stampHtml}<div class="case-card-img" style="background-image: url('${c.image}');"></div><div class="case-card-content"><div class="case-card-title">${c.title}</div><div class="case-card-info">Клиент: ${c.clientName}</div><div class="case-progress-wrap"><div class="case-progress-text"><span>ПРОГРЕСС</span><span>${displayPercent}%</span></div><div class="case-progress-bar"><div class="case-progress-fill" style="width: ${displayPercent}%;"></div></div></div></div></div>`;
   }).join('');
   root.innerHTML = `${tabsHtml}<div>${casesHtml || '<div class="card" style="text-align:center;">Пока нет дел этого уровня</div>'}</div>`;
 }
@@ -442,7 +494,6 @@ function renderQuestion(stepNum) {
 
   const historyHtml = state.history.map((h, i) => {
     let voiceHtml = '';
-    // Если это последний ответ в истории и озвучка недоступна
     if (i === state.history.length - 1 && !canVoice(activeCaseId)) {
       voiceHtml = `<button class="voice-lock" onclick="startCase('${TRIAL_CASE_ID}')">🔊 Озвучка — в подписке. Попробовать бесплатно в деле «Любовь-маньяк»</button>`;
     }
@@ -486,7 +537,6 @@ function ask(qid) {
   state.history.push({ q: q.text, a: q.answer, clue: q.clue });
   state.currentStepAsked += 1;
 
-  // Озвучка (если доступна подписка или это пробное дело)
   if (canVoice(activeCaseId)) {
     speak(q.answer, CASES[activeCaseId].gender);
   }
@@ -620,7 +670,6 @@ function renderReview() {
   const isCorrect = state.version === CASES[activeCaseId].correctVersion;
   const text = isCorrect ? CASES[activeCaseId].reviewCorrect : CASES[activeCaseId].reviewWrong;
   
-  // Плашка "Понравилась озвучка?" если это было пробное дело и подписки нет
   let promoHtml = '';
   if (activeCaseId === TRIAL_CASE_ID && !hasSubscription) {
     promoHtml = `
@@ -645,8 +694,15 @@ function renderReview() {
       <div style="font-size: 12px; color: #e8ebd9; text-align: center;">Если вы чувствуете, что вам нужна реальная поддержка — она существует.</div>
       <button class="action" style="text-align: center; background: transparent; border-color: #c0392b; color: #c0392b; margin-top: 8px;" onclick="alert('Телефон доверия: 8-800-2000-122 (бесплатно, анонимно)')">📞 Мне нужна реальная помощь</button>
     </div>
-    <button class="action" onclick="openCaseMenu()">Вернуться к делам</button>
+    <button class="action" onclick="finishCase()" style="text-align: center; background: rgba(80,100,80,0.9); border-color: #9dcf9f; margin-top: 10px; font-weight: bold;">Завершить сеанс</button>
   `;
+}
+
+function finishCase() {
+  playSound('click');
+  lastWonCaseId = activeCaseId; 
+  checkAchievements(); // Проверяем достижения перед переходом в меню
+  openCaseMenu(); // Переходим в меню, где сработает анимация и появится попап
 }
 
 trackVisit(); resetCase(); render();
