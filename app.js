@@ -477,6 +477,34 @@ function finishCase() {
   openCaseMenu(); 
 }
 
+// УМНЫЙ ОБРАБОТЧИК НАЖАТИЙ (Разрешает скролл, но ловит тапы)
+function bindTap(element, callback) {
+  let startX = 0, startY = 0;
+  
+  element.addEventListener('touchstart', (e) => {
+    startX = e.touches[0].clientX;
+    startY = e.touches[0].clientY;
+  }, { passive: true });
+
+  element.addEventListener('touchend', (e) => {
+    let endX = e.changedTouches[0].clientX;
+    let endY = e.changedTouches[0].clientY;
+    
+    // Если палец сдвинулся меньше 15 пикселей — это нажатие, а не скролл
+    if (Math.abs(endX - startX) < 15 && Math.abs(endY - startY) < 15) {
+      e.preventDefault(); 
+      callback();
+    }
+  }, { passive: false });
+
+  // Для компьютеров (мышь)
+  element.addEventListener('click', (e) => {
+    if (e.pointerType === 'mouse' || e.pointerType === '') {
+      callback();
+    }
+  });
+}
+
 // ============================================================================
 // БЛОК 8: ФУНКЦИИ ОТРИСОВКИ ИНТЕРФЕЙСА (UI)
 // ============================================================================
@@ -667,10 +695,7 @@ function renderCase() {
 function renderIntro() { 
   root.innerHTML = `${clientBrief()}<button class="action" id="btn-start-interview">Начать приём</button>`; 
   const btn = document.getElementById('btn-start-interview');
-  if (btn) {
-    btn.addEventListener('pointerdown', function(e) { e.preventDefault(); startInterview(); });
-    btn.addEventListener('click', function(e) { e.preventDefault(); startInterview(); });
-  }
+  if (btn) bindTap(btn, startInterview);
 }
 
 function renderQuestion(stepNum) {
@@ -711,8 +736,7 @@ function renderQuestion(stepNum) {
   `;
 
   document.querySelectorAll('.q-btn').forEach(btn => {
-    btn.addEventListener('pointerdown', function(e) { e.preventDefault(); ask(this.dataset.qid); });
-    btn.addEventListener('click', function(e) { e.preventDefault(); ask(this.dataset.qid); });
+    bindTap(btn, () => ask(btn.dataset.qid));
   });
 }
 
@@ -730,8 +754,7 @@ function renderEvent() {
   `;
 
   document.querySelectorAll('.e-btn').forEach(btn => {
-    btn.addEventListener('pointerdown', function(e) { e.preventDefault(); resolveEvent(parseInt(this.dataset.eid)); });
-    btn.addEventListener('click', function(e) { e.preventDefault(); resolveEvent(parseInt(this.dataset.eid)); });
+    bindTap(btn, () => resolveEvent(parseInt(btn.dataset.eid)));
   });
 }
 
@@ -759,8 +782,7 @@ function renderVersion() {
   `; 
 
   document.querySelectorAll('.v-btn').forEach(btn => {
-    btn.addEventListener('pointerdown', function(e) { e.preventDefault(); chooseVersion(this.dataset.vid); });
-    btn.addEventListener('click', function(e) { e.preventDefault(); chooseVersion(this.dataset.vid); });
+    bindTap(btn, () => chooseVersion(btn.dataset.vid));
   });
 }
 
