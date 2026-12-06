@@ -321,9 +321,9 @@ function renderHome() {
   const goalCompleted = todayCases > 0;
 
   root.innerHTML = `
-    <div class="menu-grid">
-      <button class="menu-card" onclick="openCaseMenu()"><strong>Приём</strong><span>Выбрать дело</span></button>
-      <button class="menu-card" onclick="openStudy()"><strong>Изучаю</strong><span>Лекции и теория</span></button>
+        <div class="menu-grid">
+      <button class="menu-card" onclick="openCaseMenu()" ontouchstart="openCaseMenu()"><strong>Приём</strong><span>Выбрать дело</span></button>
+      <button class="menu-card" onclick="openStudy()" ontouchstart="openStudy()"><strong>Изучаю</strong><span>Лекции и теория</span></button>
     </div>
     <div class="card" style="margin-top: 16px;">
       <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 12px;">
