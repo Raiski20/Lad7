@@ -1,10 +1,10 @@
-// --- ФИКС ДЛЯ ANDROID (ВЫСОТА ЭКРАНА И СВАЙПЫ) ---
+// --- ИНИЦИАЛИЗАЦИЯ TELEGRAM И ЗАЩИТА ОТ ЗАВИСАНИЯ ---
 if (window.Telegram && window.Telegram.WebApp) {
   const app = window.Telegram.WebApp;
   app.ready();
   app.expand();
-  if (app.disableVerticalSwipes) app.disableVerticalSwipes();
   
+  // Передаем реальную высоту экрана в CSS (фикс для Android)
   const setHeight = () => {
     document.documentElement.style.setProperty('--tg-viewport-stable-height', app.viewportStableHeight + 'px');
   };
@@ -12,24 +12,21 @@ if (window.Telegram && window.Telegram.WebApp) {
   app.onEvent('viewportChanged', setHeight);
 }
 
-// --- ЗАЩИТА ОТ ЗАВИСАНИЯ ПРЕЛОАДЕРА ---
 function hideSplash() {
   const splash = document.getElementById('splash-screen');
   if (splash) {
-    splash.style.opacity = '0';
-    setTimeout(() => { if(splash.parentNode) splash.remove(); }, 500);
+    splash.style.display = 'none';
+    splash.style.pointerEvents = 'none';
+    splash.remove();
   }
 }
 
-// Страховка: скрываем экран загрузки через 1.5 секунды в любом случае
 setTimeout(hideSplash, 1500);
+window.addEventListener('DOMContentLoaded', () => { setTimeout(hideSplash, 800); });
 
-// Скрываем быстрее, если страница загрузилась быстро
-window.addEventListener('DOMContentLoaded', () => {
-  setTimeout(hideSplash, 800); 
-});
 
-let view = 'home';  
+// --- ПЕРЕМЕННЫЕ И СЛУЖЕБНЫЕ ФУНКЦИИ ---
+let view = 'home'; 
 let activeCaseId = null;
 let activeLectureId = null; 
 let state = null;
@@ -37,15 +34,14 @@ let currentLevelFilter = 'easy';
 let currentLectureFilter = 'base';
 let lastWonCaseId = null;
 let lastCompletedLectureId = null; 
-let achievementQueue = []; // Очередь достижений для попапа
+let achievementQueue = [];
 
 let soundEnabled = localStorage.getItem('cabinet_sound') !== 'false';
 let hasSubscription = localStorage.getItem('sub_active') === '1';
 const TRIAL_CASE_ID = 'maniac'; 
 
-// Озвучка (доступна всем, если хотите по подписке — измените логику)
 function canVoice(caseId) {
-  return hasSubscription || caseId === TRIAL_CASE_ID; // Озвучка только с подпиской или в пробном деле
+  return hasSubscription || caseId === TRIAL_CASE_ID;
 }
 
 function speak(text, gender) {
@@ -321,10 +317,10 @@ function renderHome() {
   const goalCompleted = todayCases > 0;
 
   root.innerHTML = `
-        <div class="menu-grid">
-  <button class="menu-card" onclick="openCaseMenu()"><strong>Приём</strong><span>Выбрать дело</span></button>
-  <button class="menu-card" onclick="openStudy()"><strong>Изучаю</strong><span>Лекции и теория</span></button>
-</div>
+    <div class="menu-grid">
+      <button id="btn-case-menu" class="menu-card"><strong>Приём</strong><span>Выбрать дело</span></button>
+      <button id="btn-study" class="menu-card"><strong>Изучаю</strong><span>Лекции и теория</span></button>
+    </div>
     <div class="card" style="margin-top: 16px;">
       <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 12px;">
         <div style="width: 40px; height: 40px; border-radius: 50%; background: #5a6a5e; display: flex; align-items: center; justify-content: center; font-size: 20px;">🎓</div>
@@ -348,6 +344,10 @@ function renderHome() {
       <div style="font-size: 12px; color: #d0dac9; line-height: 1.5; font-style: italic;">«${tip}»</div>
     </div>
   `;
+
+  // Программная привязка (фикс для Android)
+  document.getElementById('btn-case-menu').addEventListener('click', openCaseMenu);
+  document.getElementById('btn-study').addEventListener('click', openStudy);
 }
 
 function renderCaseMenu() {
@@ -368,12 +368,7 @@ function renderCaseMenu() {
     
     if (showStamp) {
         let stampClass = "stamp-done";
-        if (isJustWon) { 
-            cardClass += " card-animate"; 
-            stampClass += " stamp-animate"; 
-            setTimeout(() => { playSound('win'); vibrate('win'); }, 100); 
-            lastWonCaseId = null; 
-        }
+        if (isJustWon) { cardClass += " card-animate"; stampClass += " stamp-animate"; setTimeout(() => { playSound('win'); vibrate('win'); }, 100); lastWonCaseId = null; }
         stampHtml = `<div class="${stampClass}">Выполнено</div>`;
     }
     
@@ -723,8 +718,8 @@ function renderReview() {
 function finishCase() {
   playSound('click');
   lastWonCaseId = activeCaseId; 
-  checkAchievements(); // Проверяем достижения перед переходом в меню
-  openCaseMenu(); // Переходим в меню, где сработает анимация и появится попап
+  checkAchievements(); 
+  openCaseMenu(); 
 }
 
 trackVisit(); resetCase(); render();
