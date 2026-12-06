@@ -31,7 +31,7 @@
       <div class="header-right" style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
         <button class="stats-icon" id="sound-btn" onclick="toggleSound()" title="Звук" style="margin:0;">🔊</button>
         <button class="stats-icon" onclick="openStats()" title="Статистика" style="margin:0;"><svg viewBox="0 0 24 24" style="width:18px; height:18px;"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg></button>
-        <!-- Мы убрали HTML-кнопку "Назад", так как теперь используем нативную стрелку Telegram -->
+        <button class="back-link" id="back-btn" style="display:none; white-space: nowrap; font-size: 12px;">← В меню</button>
       </div>
     </div>
     <div id="app" style="flex-grow: 1;"></div>

@@ -4,7 +4,6 @@ if (window.Telegram && window.Telegram.WebApp) {
   app.ready();
   app.expand();
   
-  // Пытаемся отключить свайпы (работает на новых версиях)
   if (app.disableVerticalSwipes) {
     app.disableVerticalSwipes();
   }
@@ -40,6 +39,10 @@ let achievementQueue = [];
 let soundEnabled = localStorage.getItem('cabinet_sound') !== 'false';
 let hasSubscription = localStorage.getItem('sub_active') === '1';
 const TRIAL_CASE_ID = 'maniac'; 
+
+// Получаем элементы (это должно быть ДО функции render)
+const root = document.getElementById('app');
+const backBtn = document.getElementById('back-btn');
 
 // --- ЗВУК И ОЗВУЧКА ---
 function canVoice(caseId) { return hasSubscription || caseId === TRIAL_CASE_ID; }
@@ -220,19 +223,16 @@ function closeAchievementPopup() {
   if (achievementQueue.length > 0) { setTimeout(showNextAchievement, 300); } else { render(); }
 }
 
-const root = document.getElementById('app');
-const backBtn = document.getElementById('back-btn');
-
 document.addEventListener("DOMContentLoaded", () => { 
   document.getElementById('sound-btn').innerHTML = soundEnabled ? '🔊' : '🔇'; 
   checkAchievements();
 });
 document.addEventListener("click", () => { if (!audioCtx && soundEnabled) initAudio(); }, { once: true });
 
-// --- ОБНОВЛЕННАЯ ФУНКЦИЯ РЕНДЕРА (С НАТИВНОЙ КНОПКОЙ НАЗАД) ---
+// --- ФУНКЦИЯ РЕНДЕРА (ИСПРАВЛЕНА ОШИБКА NULL) ---
 function render() {
-  // Управление нативной кнопкой "Назад"
-  if (window.Telegram && window.Telegram.WebApp) {
+  // Безопасная проверка нативной кнопки Назад
+  if (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.BackButton) {
     const tg = window.Telegram.WebApp;
     if (view === 'home') {
       tg.BackButton.hide();
@@ -249,8 +249,18 @@ function render() {
     }
   }
 
-  // Скрываем HTML-кнопку "Назад", так как используем нативную
-  backBtn.style.display = 'none'; 
+  // Управление HTML-кнопкой Назад
+  if (backBtn) {
+    if (view === 'home') { backBtn.style.display = 'none'; } 
+    else {
+      backBtn.style.display = 'block';
+      if (view === 'case' && activeCaseId !== null) { backBtn.innerHTML = '← Назад'; backBtn.onclick = openCaseMenu; } 
+      else if (view === 'lecture') { backBtn.innerHTML = '← К лекциям'; backBtn.onclick = openStudy; } 
+      else if (view === 'achievements') { backBtn.innerHTML = '← К статистике'; backBtn.onclick = openStats; } 
+      else if (view === 'glossary') { backBtn.innerHTML = '← К лекциям'; backBtn.onclick = openStudy; } 
+      else { backBtn.innerHTML = '← В меню'; backBtn.onclick = goHome; }
+    }
+  }
   
   if (view === 'home') renderHome();
   else if (view === 'study') renderStudy();
