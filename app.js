@@ -33,7 +33,7 @@ const TRIAL_CASE_ID = 'maniac';
 
 const root = document.getElementById('app');
 const backBtn = document.getElementById('back-btn');
-const bottomNav = document.getElementById('bottom-nav'); // Убедитесь, что этот ID есть в index.html!
+const bottomNav = document.getElementById('bottom-nav'); // ВАЖНО: должен быть <div id="bottom-nav"> в index.html
 
 // --- ЗВУК И ОЗВУЧКА ---
 function canVoice(caseId) { return hasSubscription || caseId === TRIAL_CASE_ID; }
@@ -46,30 +46,41 @@ function speak(text, gender) {
 
     const u = new SpeechSynthesisUtterance(text);
     u.lang = 'ru-RU'; 
-    u.volume = 0.9;
+    u.volume = 1.0;
     u.rate = 0.95;
 
-    const voices = speechSynthesis.getVoices() || [];
-    if (voices.length > 0) {
-      const ruVoices = voices.filter(v => v.lang && v.lang.toLowerCase().startsWith('ru'));
-      if (ruVoices.length > 0) {
-        if (gender === 'male') {
-          const male = ruVoices.find(v => /pavel|yuri|maxim|male/i.test(v.name));
-          if (male) u.voice = male; else u.pitch = 0.6;
-        } else {
-          const female = ruVoices.find(v => /milena|alena|tatyana|svetlana|female|Google/i.test(v.name));
-          if (female) u.voice = female; else u.pitch = 1.15;
+    // Запускаем через 100мс, чтобы интерфейс прогрузился (убирает тупняк на iOS)
+    setTimeout(() => {
+      const voices = speechSynthesis.getVoices() || [];
+      if (voices.length > 0) {
+        const ruVoices = voices.filter(v => v.lang && v.lang.toLowerCase().startsWith('ru'));
+        if (ruVoices.length > 0) {
+          if (gender === 'male') {
+            const male = ruVoices.find(v => /pavel|yuri|maxim|male/i.test(v.name));
+            if (male) u.voice = male; else u.pitch = 0.6;
+          } else {
+            const female = ruVoices.find(v => /milena|alena|tatyana|svetlana|female|Google/i.test(v.name));
+            if (female) u.voice = female; else u.pitch = 1.15;
+          }
         }
       }
-    }
-    
-    // Задержка в 100мс убирает фризы при прогрузке интерфейса
-    setTimeout(() => {
       speechSynthesis.speak(u);
     }, 100);
   } catch (e) {
-    console.warn("Ошибка озвучки:", e);
+    console.warn("Ошибка синтеза речи", e);
   }
+}
+
+let audioCtx = null;
+const bgMusic = new Audio('bg_music.mp3');
+bgMusic.loop = true; bgMusic.volume = 0.05; 
+
+function initAudio() {
+  if (audioCtx) return;
+  try {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (soundEnabled) bgMusic.play().catch(e => console.log(e));
+  } catch (e) { console.log("Аудио не поддерживается", e); }
 }
 
 function toggleSound() {
@@ -122,6 +133,7 @@ function vibrate(type) {
   }
 }
 
+// --- ДАННЫЕ И СЛУЖЕБНОЕ ---
 function resetCase() { 
   state = { step: 0, score: 0, clues: new Set(), history: [], asked: new Set(), version: null, currentStepAsked: 0, trust: 100, pendingEvent: null, usedEvents: new Set(), eventsTriggered: 0, failed: false }; 
 }
@@ -209,15 +221,22 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById('sound-btn').innerHTML = soundEnabled ? '🔊' : '🔇'; 
   checkAchievements();
   
-  // Привязка нижнего меню (работает на всех устройствах)
-  document.getElementById('btn-menu-case').addEventListener('click', openCaseMenu);
-  document.getElementById('btn-menu-study').addEventListener('click', openStudy);
-  document.getElementById('btn-menu-case').addEventListener('touchstart', function(e) { e.preventDefault(); openCaseMenu(); }, { passive: false });
-  document.getElementById('btn-menu-study').addEventListener('touchstart', function(e) { e.preventDefault(); openStudy(); }, { passive: false });
+  // ЖЕЛЕЗОБЕТОННАЯ ПРИВЯЗКА КНОПОК
+  const btnCase = document.getElementById('btn-menu-case');
+  const btnStudy = document.getElementById('btn-menu-study');
+  
+  if (btnCase) {
+    btnCase.addEventListener('click', openCaseMenu);
+    btnCase.addEventListener('touchstart', function(e) { e.preventDefault(); openCaseMenu(); }, { passive: false });
+  }
+  if (btnStudy) {
+    btnStudy.addEventListener('click', openStudy);
+    btnStudy.addEventListener('touchstart', function(e) { e.preventDefault(); openStudy(); }, { passive: false });
+  }
 });
 document.addEventListener("click", () => { if (!audioCtx && soundEnabled) initAudio(); }, { once: true });
 
-// --- РЕНДЕР ---
+// --- ФУНКЦИЯ РЕНДЕРА ---
 function render() {
   // Управление нативной кнопкой Telegram "Назад"
   if (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.BackButton) {
@@ -257,7 +276,6 @@ function render() {
     }
   }
 
-  // Показываем нижнее меню ТОЛЬКО на главном экране
   if (bottomNav) {
     if (view === 'home') bottomNav.style.display = 'block';
     else bottomNav.style.display = 'none';
@@ -274,7 +292,7 @@ function render() {
   setTimeout(() => { if (achievementQueue.length > 0) showNextAchievement(); }, 500);
 }
 
-// ИСПРАВЛЕНО: Убрана опасная строка speechSynthesis.cancel(), которая вешала Android
+// --- НАВИГАЦИЯ ---
 function goHome() { playSound('click'); view = 'home'; activeCaseId = null; activeLectureId = null; resetCase(); render(); }
 function openCaseMenu() { playSound('click'); view = 'case'; activeCaseId = null; render(); }
 function openStudy() { playSound('click'); view = 'study'; activeLectureId = null; render(); }
@@ -302,6 +320,7 @@ function openLecture(lectureId) {
 }
 function openStats() { playSound('click'); view = 'stats'; render(); }
 
+// --- ЭКРАНЫ ---
 function renderHome() {
   const completed = JSON.parse(localStorage.getItem('cabinet_completed_cases') || '[]');
   const skills = getSkills();
