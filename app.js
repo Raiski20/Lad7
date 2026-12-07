@@ -346,6 +346,24 @@ function openLecture(lectureId) {
 function openStats() { playSound('click'); view = 'stats'; render(); }
 
 // ============================================================================
+// МАССИВ СЛУЧАЙНЫХ СОБЫТИЙ (Должен быть до Блока 7!)
+// ============================================================================
+const EVENTS = [
+  { id: 'silence', text: 'Клиент внезапно замолкает и отводит взгляд в сторону.', options: [ { text: 'Сделать паузу и дать ему время', effect: 10 }, { text: 'Сразу задать следующий вопрос', effect: -10 }, { text: 'Мягко спросить: «О чём вы сейчас думаете?»', effect: 5 } ]},
+  { id: 'cry', text: 'Клиент начинает плакать, закрывая лицо руками.', options: [ { text: 'Молча предложить воду и салфетки', effect: 10 }, { text: 'Сказать: «Успокойтесь, возьмите себя в руки»', effect: -15 }, { text: 'Спросить: «Что именно вызвало эти слёзы?»', effect: 5 } ]},
+  { id: 'angry', text: 'Клиент злится и повышает голос: «Вы меня вообще слушаете?!»', options: [ { text: 'Признать его право злиться: «Я вижу, вам больно»', effect: 10 }, { text: 'Начать спорить и защищаться', effect: -20 }, { text: 'Молча перевести тему на другой вопрос', effect: -5 } ]},
+  { id: 'panic', text: 'Клиент начинает часто дышать и хватается за сердце: «Мне кажется, я сейчас умру».', options: [ { text: 'Спокойно предложить подышать вместе', effect: 10 }, { text: 'Сказать: «Это просто паника, успокойтесь»', effect: -15 }, { text: 'Вызвать скорую', effect: -5 } ]},
+  { id: 'laugh', text: 'Клиент нервно смеётся и говорит: «Даже не знаю, зачем я вам это рассказываю».', options: [ { text: 'Поддержать: «Иногда смех помогает снять напряжение»', effect: 10 }, { text: 'Строго сказать: «Здесь не место шуткам»', effect: -15 }, { text: 'Спросить: «Что стоит за этим смехом?»', effect: 5 } ]},
+  { id: 'distracted', text: 'Клиент отвлекается на телефон и говорит: «Извините, очень важное сообщение».', options: [ { text: 'Спокойно подождать и продолжить', effect: 5 }, { text: 'Раздражённо сказать: «Мы здесь не для этого»', effect: -15 }, { text: 'Спросить: «Это связано с тем, о чём мы говорим?»', effect: 10 } ]},
+  { id: 'guilt', text: 'Клиент начинает извиняться: «Простите, что я трачу ваше время».', options: [ { text: 'Ответить: «Ваше время и ваши чувства важны»', effect: 10 }, { text: 'Сказать: «Да, давайте быстрее»', effect: -20 }, { text: 'Спросить: «Почему вы чувствуете себя виноватым?»', effect: 5 } ]},
+  { id: 'compliment', text: 'Клиент неожиданно хвалит вас: «Вы единственный, кто меня понимает».', options: [ { text: 'Мягко вернуть фокус: «Расскажите, что именно вас поняло?»', effect: 10 }, { text: 'Согласиться: «Да, я профессионал»', effect: -10 }, { text: 'Смутиться и промолчать', effect: -5 } ]},
+  { id: 'distrust', text: 'Клиент сомневается: «А вы вообще компетентны? Может, вы студент-практикант?»', options: [ { text: 'Спокойно ответить: «Важно, чтобы вам было комфортно. Что вас настораживает?»', effect: 10 }, { text: 'Обидеться и защищаться', effect: -20 }, { text: 'Перевести тему', effect: -5 } ]},
+  { id: 'forget', text: 'Клиент хмурится: «Извините, я забыл, о чём мы говорили».', options: [ { text: 'Кратко напомнить ключевую мысль', effect: 10 }, { text: 'Сказать: «Вы невнимательны»', effect: -15 }, { text: 'Спросить: «Что запомнилось вам?»', effect: 5 } ]},
+  { id: 'somatic', text: 'Клиент жалуется: «У меня разболелась голова от этих разговоров».', options: [ { text: 'Предложить паузу и воду', effect: 10 }, { text: 'Сказать: «Это психосоматика, вы придумываете»', effect: -20 }, { text: 'Спросить: «Когда именно началась боль?»', effect: 5 } ]},
+  { id: 'manipulation', text: 'Клиент пытается перевести внимание: «А вы сами как справляетесь с таким?»', options: [ { text: 'Мягко вернуть границы: «Давайте вернёмся к вам»', effect: 10 }, { text: 'Рассказать о себе', effect: -15 }, { text: 'Отказаться отвечать резко', effect: -5 } ]}
+];
+
+// ============================================================================
 // БЛОК 7: ЛОГИКА ИГРОВОГО ПРОЦЕССА
 // ============================================================================
 function startInterview() { 
@@ -356,44 +374,57 @@ function startInterview() {
   render(); 
 }
 
-function ask(qid) {
+function ask(qid, btn) {
   if (state.asked.has(qid)) return; 
+  
   const step = CASES[activeCaseId].steps[state.step - 1]; 
   const q = step.questions.find(x => x.id === qid); 
   if (!q) return;
   
-  playSound('click'); state.asked.add(qid); state.score += q.score || 0; 
-  if (q.clue) state.clues.add(q.clue); 
-  if (q.skill) addSkill(q.skill, q.id);
-  
-  state.history.push({ q: q.text, a: q.answer, clue: q.clue });
-  state.currentStepAsked += 1;
+  // Визуальный отклик на нажатие (кнопка сжимается)
+  if (btn) {
+    btn.style.transform = 'scale(0.96)';
+    btn.style.opacity = '0.7';
+    btn.style.transition = 'all 0.15s';
+  }
 
-  let eventTriggered = false;
-  if (Math.random() < 0.3 && !state.pendingEvent) {
-    let availableEvents = EVENTS.filter(e => !state.usedEvents.has(e.id));
-    if (availableEvents.length > 0) {
-      let ev = availableEvents[Math.floor(Math.random() * availableEvents.length)];
-      state.pendingEvent = ev;
-      state.usedEvents.add(ev.id);
-      state.eventsTriggered++;
-      eventTriggered = true;
+  // Задержка 150 мс, чтобы Android успел отрисовать нажатие и не было "тупняка"
+  setTimeout(() => {
+    playSound('click'); 
+    state.asked.add(qid); 
+    state.score += q.score || 0; 
+    if (q.clue) state.clues.add(q.clue); 
+    if (q.skill) addSkill(q.skill, q.id);
+    
+    state.history.push({ q: q.text, a: q.answer, clue: q.clue });
+    state.currentStepAsked += 1;
+
+    let eventTriggered = false;
+    if (Math.random() < 0.3 && !state.pendingEvent) {
+      let availableEvents = EVENTS.filter(e => !state.usedEvents.has(e.id));
+      if (availableEvents.length > 0) {
+        let ev = availableEvents[Math.floor(Math.random() * availableEvents.length)];
+        state.pendingEvent = ev;
+        state.usedEvents.add(ev.id);
+        state.eventsTriggered++;
+        eventTriggered = true;
+      }
     }
-  }
 
-  let allowedTries = step.questions.filter(question => question.clue !== null).length;
-  if (allowedTries === 0) allowedTries = 1;
-  
-  if (!eventTriggered && state.currentStepAsked >= allowedTries) {
-    state.step += 1;
-    state.currentStepAsked = 0;
-  }
-  
-  render();
+    let allowedTries = step.questions.filter(question => question.clue !== null).length;
+    if (allowedTries === 0) allowedTries = 1;
+    
+    if (!eventTriggered && state.currentStepAsked >= allowedTries) {
+      state.step += 1;
+      state.currentStepAsked = 0;
+    }
+    
+    render();
 
-  if (canVoice(activeCaseId)) {
-    setTimeout(() => { speak(q.answer, CASES[activeCaseId].gender); }, 50);
-  }
+    if (canVoice(activeCaseId)) {
+      setTimeout(() => { speak(q.answer, CASES[activeCaseId].gender); }, 50);
+    }
+  }, 150);
 }
 
 function resolveEvent(index) {
@@ -475,34 +506,6 @@ function finishCase() {
   lastWonCaseId = activeCaseId; 
   checkAchievements(); 
   openCaseMenu(); 
-}
-
-// УМНЫЙ ОБРАБОТЧИК НАЖАТИЙ (Разрешает скролл, но ловит тапы)
-function bindTap(element, callback) {
-  let startX = 0, startY = 0;
-  
-  element.addEventListener('touchstart', (e) => {
-    startX = e.touches[0].clientX;
-    startY = e.touches[0].clientY;
-  }, { passive: true });
-
-  element.addEventListener('touchend', (e) => {
-    let endX = e.changedTouches[0].clientX;
-    let endY = e.changedTouches[0].clientY;
-    
-    // Если палец сдвинулся меньше 15 пикселей — это нажатие, а не скролл
-    if (Math.abs(endX - startX) < 15 && Math.abs(endY - startY) < 15) {
-      e.preventDefault(); 
-      callback();
-    }
-  }, { passive: false });
-
-  // Для компьютеров (мышь)
-  element.addEventListener('click', (e) => {
-    if (e.pointerType === 'mouse' || e.pointerType === '') {
-      callback();
-    }
-  });
 }
 
 // ============================================================================
@@ -717,7 +720,8 @@ function renderQuestion(stepNum) {
     </div>
   `}).join('');
 
-  const buttons = availableQuestions.map(q => `<button class="action" onclick="ask('${q.id}')">${q.text}</button>`).join('');
+  // ВАЖНО: Здесь передается this (сама кнопка)
+  const buttons = availableQuestions.map(q => `<button class="action" onclick="ask('${q.id}', this)">${q.text}</button>`).join('');
   
   root.innerHTML = `
     ${clientBrief()}
