@@ -55,7 +55,7 @@ const backBtn = document.getElementById('back-btn');
 const bottomNav = document.getElementById('bottom-nav');
 
 // ============================================================================
-// БЛОК 3: СИСТЕМА ЗВУКА И СИНТЕЗА РЕЧИ (ИСПРАВЛЕНА ОТ ЗАВИСАНИЙ)
+// БЛОК 3: СИСТЕМА ЗВУКА, СИНТЕЗА РЕЧИ И ВИБРАЦИИ
 // ============================================================================
 let speechVoices = [];
 if ('speechSynthesis' in window) {
@@ -86,8 +86,8 @@ function speak(text, gender) {
       }
     }
     
-    // Запуск в фоне, чтобы не блокировать интерфейс
-    setTimeout(() => { speechSynthesis.speak(u); }, 50);
+    // Запуск с задержкой, чтобы интерфейс не зависал
+    setTimeout(() => { speechSynthesis.speak(u); }, 100);
   } catch (e) {
     console.warn("Ошибка синтеза речи", e);
   }
@@ -95,7 +95,8 @@ function speak(text, gender) {
 
 let audioCtx = null;
 const bgMusic = new Audio('bg_music.mp3');
-bgMusic.loop = true; bgMusic.volume = 0.05; 
+bgMusic.loop = true; 
+bgMusic.volume = 0.03; // <--- ГРОМКОСТЬ ФОНОВОЙ МУЗЫКИ (0.0 - 1.0)
 
 function initAudio() {
   if (audioCtx) return;
@@ -121,22 +122,36 @@ function toggleSound() {
 function playSound(type) {
   if (!soundEnabled || !audioCtx) return;
   const now = audioCtx.currentTime;
+  
   if (type === 'click') {
     const osc = audioCtx.createOscillator(); const gain = audioCtx.createGain();
     osc.type = 'sine'; osc.frequency.setValueAtTime(600, now); osc.frequency.exponentialRampToValueAtTime(800, now + 0.04);
     gain.gain.setValueAtTime(0, now); gain.gain.linearRampToValueAtTime(0.06, now + 0.005); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
     osc.connect(gain); gain.connect(audioCtx.destination); osc.start(now); osc.stop(now + 0.06);
   } else if (type === 'success') {
+    // Звук найденной зацепки (звонкий)
     const playNote = (f, s, d, v) => { const o = audioCtx.createOscillator(); const g = audioCtx.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(f, s); g.gain.setValueAtTime(v, s); g.gain.exponentialRampToValueAtTime(0.01, s + d); o.connect(g); g.connect(audioCtx.destination); o.start(s); o.stop(s + d); };
     playNote(880, now, 0.3, 0.1); playNote(1100, now + 0.08, 0.4, 0.1); 
   } else if (type === 'win') {
+    // Звук победы
     const playNote = (f, s, d, v, w) => { const o = audioCtx.createOscillator(); const g = audioCtx.createGain(); o.type = w; o.frequency.setValueAtTime(f, s); g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(v, s + 0.02); g.gain.exponentialRampToValueAtTime(0.001, s + d); o.connect(g); g.connect(audioCtx.destination); o.start(s); o.stop(s + d); };
     playNote(130.81, now, 1.5, 0.15, 'sine'); playNote(523.25, now + 0.05, 0.6, 0.1, 'triangle'); playNote(659.25, now + 0.15, 0.6, 0.1, 'triangle'); playNote(783.99, now + 0.25, 0.8, 0.1, 'triangle'); playNote(1046.50, now + 0.35, 1.2, 0.15, 'triangle'); 
   } else if (type === 'error') {
+    // Звук ошибки
     const osc = audioCtx.createOscillator(); const gain = audioCtx.createGain();
     osc.type = 'sawtooth'; osc.frequency.setValueAtTime(180, now); osc.frequency.exponentialRampToValueAtTime(100, now + 0.15);
     gain.gain.setValueAtTime(0.1, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
     osc.connect(gain); gain.connect(audioCtx.destination); osc.start(now); osc.stop(now + 0.2);
+  } else if (type === 'empty') {
+    // Звук пустого вопроса (глухой)
+    const osc = audioCtx.createOscillator(); const gain = audioCtx.createGain();
+    osc.type = 'triangle'; 
+    osc.frequency.setValueAtTime(250, now); 
+    osc.frequency.exponentialRampToValueAtTime(150, now + 0.1);
+    gain.gain.setValueAtTime(0.1, now); 
+    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+    osc.connect(gain); gain.connect(audioCtx.destination); 
+    osc.start(now); osc.stop(now + 0.1);
   }
 }
 
@@ -390,10 +405,17 @@ function ask(qid, btn) {
 
   // Задержка 150 мс, чтобы Android успел отрисовать нажатие и не было "тупняка"
   setTimeout(() => {
-    playSound('click'); 
+      playSound('click'); 
     state.asked.add(qid); 
     state.score += q.score || 0; 
-    if (q.clue) state.clues.add(q.clue); 
+    
+    if (q.clue) {
+      state.clues.add(q.clue);
+      playSound('success'); // Звонкий звук, если нашли зацепку
+    } else {
+      playSound('empty'); // Глухой звук, если вопрос пустой
+    }
+    
     if (q.skill) addSkill(q.skill, q.id);
     
     state.history.push({ q: q.text, a: q.answer, clue: q.clue });
