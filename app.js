@@ -86,23 +86,52 @@ function speak(text, gender) {
       }
     }
     
-    // Запуск с задержкой, чтобы интерфейс не зависал
     setTimeout(() => { speechSynthesis.speak(u); }, 100);
   } catch (e) {
     console.warn("Ошибка синтеза речи", e);
   }
 }
 
+// --- СИСТЕМА МУЗЫКИ (РАБОТАЕТ ОДИНАКОВО НА ВСЕХ УСТРОЙСТВАХ) ---
 let audioCtx = null;
-const bgMusic = new Audio('bg_music.mp3');
-bgMusic.loop = true; 
-bgMusic.volume = 0.03; // <--- ГРОМКОСТЬ ФОНОВОЙ МУЗЫКИ (0.0 - 1.0)
+let bgMusicSource = null;
+let bgMusicGain = null;
+let bgMusicVolume = parseFloat(localStorage.getItem('cabinet_bg_volume') || '0.05'); // Громкость по умолчанию
 
 function initAudio() {
   if (audioCtx) return;
   try {
     audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    if (soundEnabled) bgMusic.play().catch(e => console.log(e));
+
+    // Принудительно "будим" аудио-контекст при клике
+    if (audioCtx.state === 'suspended') {
+      audioCtx.resume();
+    }
+
+    // Загружаем музыку через Web Audio API, чтобы обойти ограничения iOS
+    fetch('bg_music.mp3')
+      .then(response => {
+        if (!response.ok) throw new Error('Файл bg_music.mp3 не найден на сервере (404)');
+        return response.arrayBuffer();
+      })
+      .then(arrayBuffer => audioCtx.decodeAudioData(arrayBuffer))
+      .then(audioBuffer => {
+        bgMusicSource = audioCtx.createBufferSource();
+        bgMusicSource.buffer = audioBuffer;
+        bgMusicSource.loop = true;
+
+        bgMusicGain = audioCtx.createGain();
+        bgMusicGain.gain.value = soundEnabled ? bgMusicVolume : 0; // Задаем громкость
+
+        bgMusicSource.connect(bgMusicGain);
+        bgMusicGain.connect(audioCtx.destination);
+        
+        if (soundEnabled) {
+          bgMusicSource.start(0);
+        }
+      })
+      .catch(e => console.error("Ошибка загрузки фоновой музыки:", e.message));
+
   } catch (e) { console.log("Аудио не поддерживается", e); }
 }
 
@@ -110,12 +139,22 @@ function toggleSound() {
   soundEnabled = !soundEnabled;
   localStorage.setItem('cabinet_sound', soundEnabled);
   document.getElementById('sound-btn').innerHTML = soundEnabled ? '🔊' : '🔇';
+  
   if (soundEnabled) { 
     if (!audioCtx) initAudio(); 
-    bgMusic.play().catch(e => console.log(e)); 
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    if (bgMusicGain) bgMusicGain.gain.value = bgMusicVolume; 
   } else { 
-    bgMusic.pause(); 
+    if (bgMusicGain) bgMusicGain.gain.value = 0; 
     if ('speechSynthesis' in window) speechSynthesis.cancel(); 
+  }
+
+  // Обновляем тумблер в настройках, если мы находимся на экране статистики
+  const toggleBtn = document.getElementById('toggle-sound-btn');
+  if (toggleBtn) {
+    toggleBtn.style.background = soundEnabled ? '#9dcf9f' : '#333';
+    toggleBtn.style.borderColor = soundEnabled ? '#9dcf9f' : '#555';
+    toggleBtn.innerHTML = `<div style="position:absolute; top:2px; left:${soundEnabled ? '22px' : '2px'}; width:18px; height:18px; background:${soundEnabled ? '#0b0d10' : '#888'}; border-radius:50%; transition:all 0.3s;"></div>`;
   }
 }
 
@@ -129,21 +168,17 @@ function playSound(type) {
     gain.gain.setValueAtTime(0, now); gain.gain.linearRampToValueAtTime(0.06, now + 0.005); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
     osc.connect(gain); gain.connect(audioCtx.destination); osc.start(now); osc.stop(now + 0.06);
   } else if (type === 'success') {
-    // Звук найденной зацепки (звонкий)
     const playNote = (f, s, d, v) => { const o = audioCtx.createOscillator(); const g = audioCtx.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(f, s); g.gain.setValueAtTime(v, s); g.gain.exponentialRampToValueAtTime(0.01, s + d); o.connect(g); g.connect(audioCtx.destination); o.start(s); o.stop(s + d); };
     playNote(880, now, 0.3, 0.1); playNote(1100, now + 0.08, 0.4, 0.1); 
   } else if (type === 'win') {
-    // Звук победы
     const playNote = (f, s, d, v, w) => { const o = audioCtx.createOscillator(); const g = audioCtx.createGain(); o.type = w; o.frequency.setValueAtTime(f, s); g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(v, s + 0.02); g.gain.exponentialRampToValueAtTime(0.001, s + d); o.connect(g); g.connect(audioCtx.destination); o.start(s); o.stop(s + d); };
     playNote(130.81, now, 1.5, 0.15, 'sine'); playNote(523.25, now + 0.05, 0.6, 0.1, 'triangle'); playNote(659.25, now + 0.15, 0.6, 0.1, 'triangle'); playNote(783.99, now + 0.25, 0.8, 0.1, 'triangle'); playNote(1046.50, now + 0.35, 1.2, 0.15, 'triangle'); 
   } else if (type === 'error') {
-    // Звук ошибки
     const osc = audioCtx.createOscillator(); const gain = audioCtx.createGain();
     osc.type = 'sawtooth'; osc.frequency.setValueAtTime(180, now); osc.frequency.exponentialRampToValueAtTime(100, now + 0.15);
     gain.gain.setValueAtTime(0.1, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
     osc.connect(gain); gain.connect(audioCtx.destination); osc.start(now); osc.stop(now + 0.2);
   } else if (type === 'empty') {
-    // Звук пустого вопроса (глухой)
     const osc = audioCtx.createOscillator(); const gain = audioCtx.createGain();
     osc.type = 'triangle'; 
     osc.frequency.setValueAtTime(250, now); 
@@ -691,14 +726,62 @@ function buildChartHtml(data) {
 }
 
 function renderStats() {
-  const visits = JSON.parse(localStorage.getItem('cabinet_visits') || '[]'); const days = ['Пн','Вт','Ср','Чт','Пт','Сб','Вс']; const skills = getSkills(); const counters = JSON.parse(localStorage.getItem('cabinet_counters_by_date') || '{}'); const maxSkill = 10;
+  const visits = JSON.parse(localStorage.getItem('cabinet_visits') || '[]'); 
+  const days = ['Пн','Вт','Ср','Чт','Пт','Сб','Вс']; 
+  const skills = getSkills(); 
+  const counters = JSON.parse(localStorage.getItem('cabinet_counters_by_date') || '{}'); 
+  const maxSkill = 10;
+
   const daysHtml = days.map((day, i) => `<div class="chart-col"><div class="chart-square ${visits.includes(i) ? 'active' : ''}"></div><div class="chart-label">${day}</div></div>`).join('');
+  
   const skillsHtml = `<div class="skill-row"><div class="skill-name">Интеллект</div><div class="skill-bar-bg"><div class="skill-bar-fill" style="width: ${Math.min((skills.intellect/maxSkill)*100,100)}%"></div></div><div class="skill-value">${skills.intellect}</div></div><div class="skill-row"><div class="skill-name">Дедукция</div><div class="skill-bar-bg"><div class="skill-bar-fill" style="width: ${Math.min((skills.deduction/maxSkill)*100,100)}%"></div></div><div class="skill-value">${skills.deduction}</div></div><div class="skill-row"><div class="skill-name">Эмпатия</div><div class="skill-bar-bg"><div class="skill-bar-fill" style="width: ${Math.min((skills.empathy/maxSkill)*100,100)}%"></div></div><div class="skill-value">${skills.empathy}</div></div><div class="skill-row"><div class="skill-name">Внимание</div><div class="skill-bar-bg"><div class="skill-bar-fill" style="width: ${Math.min((skills.attention/maxSkill)*100,100)}%"></div></div><div class="skill-value">${skills.attention}</div></div>`;
+  
   const chartHtml = buildChartHtml(counters);
   const legendHtml = `<div class="chart-legend"><span><div class="legend-color cases"></div> Приёмы</span><span><div class="legend-color study"></div> Лекции</span></div>`;
+  
   const achBtn = `<button class="action" onclick="openAchievements()" style="text-align:center; margin-top:10px; background:rgba(212,184,114,0.2); border-color:#d4b872;">🎯 Посмотреть достижения</button>`;
-  root.innerHTML = `${achBtn}<div class="card"><h2 style="font-size:14px;color:#e8ebd9;margin:0;">Дни посещений</h2><div class="week-chart">${daysHtml}</div></div><div class="card"><h2 style="font-size:13px;margin:0 0 10px;">Навыки</h2>${skillsHtml}</div><div class="card"><h2 style="font-size:13px;margin:0 0 10px;">Активность за неделю</h2><div class="bar-chart">${chartHtml}</div>${legendHtml}</div>
-  <button class="action" style="text-align:center; background: transparent; color: #c0392b; border-color: #c0392b; margin-top: 20px;" onclick="resetAllProgress()">Сбросить весь прогресс</button>`;
+  
+  // НОВЫЙ БЛОК НАСТРОЕК
+  const settingsHtml = `
+    <div class="card" style="margin-top: 20px;">
+      <h2 style="font-size:14px;color:#e8ebd9;margin:0 0 15px;">⚙️ Настройки</h2>
+      
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:15px;">
+        <span style="color:#d0dac9; font-size:13px;">Громкость музыки</span>
+        <input type="range" id="volume-slider" min="0" max="0.5" step="0.01" value="${bgMusicVolume}" style="width:120px; accent-color:#9dcf9f; cursor:pointer;">
+      </div>
+      
+      <div style="display:flex; align-items:center; justify-content:space-between;">
+        <span style="color:#d0dac9; font-size:13px;">Звуки и вибрация</span>
+        <div id="toggle-sound-btn" onclick="toggleSound()" style="background:${soundEnabled ? '#9dcf9f' : '#333'}; border:1px solid ${soundEnabled ? '#9dcf9f' : '#555'}; width:44px; height:24px; border-radius:12px; position:relative; cursor:pointer; transition:all 0.3s;">
+          <div style="position:absolute; top:2px; left:${soundEnabled ? '22px' : '2px'}; width:18px; height:18px; background:${soundEnabled ? '#0b0d10' : '#888'}; border-radius:50%; transition:all 0.3s;"></div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  root.innerHTML = `
+    ${achBtn}
+    <div class="card"><h2 style="font-size:14px;color:#e8ebd9;margin:0;">Дни посещений</h2><div class="week-chart">${daysHtml}</div></div>
+    <div class="card"><h2 style="font-size:13px;margin:0 0 10px;">Навыки</h2>${skillsHtml}</div>
+    <div class="card"><h2 style="font-size:13px;margin:0 0 10px;">Активность за неделю</h2><div class="bar-chart">${chartHtml}</div>${legendHtml}</div>
+    ${settingsHtml}
+    <button class="action" style="text-align:center; background: transparent; color: #c0392b; border-color: #c0392b; margin-top: 20px;" onclick="resetAllProgress()">Сбросить весь прогресс</button>
+  `;
+
+  // Привязка ползунка громкости
+  setTimeout(() => {
+    const slider = document.getElementById('volume-slider');
+    if (slider) {
+      slider.addEventListener('input', (e) => {
+        const val = parseFloat(e.target.value);
+        localStorage.setItem('cabinet_bg_volume', val);
+        if (bgMusicGain) {
+          bgMusicGain.gain.value = soundEnabled ? val : 0; 
+        }
+      });
+    }
+  }, 100);
 }
 
 function clientBrief() { const c = CASES[activeCaseId]; return `<div class="client-brief"><div class="label">Клиент: ${c.clientName}</div><div class="client">«${c.intro}»</div></div>`; }
@@ -742,7 +825,7 @@ function renderQuestion(stepNum) {
     </div>
   `}).join('');
 
-  // ВАЖНО: Здесь передается this (сама кнопка)
+  // Передаем this, чтобы работала задержка нажатия
   const buttons = availableQuestions.map(q => `<button class="action" onclick="ask('${q.id}', this)">${q.text}</button>`).join('');
   
   root.innerHTML = `
