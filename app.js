@@ -14,7 +14,6 @@ if (window.Telegram && window.Telegram.WebApp) {
   app.onEvent('viewportChanged', setHeight);
 }
 
-// Функция плавного входа в приложение (вызывается по кнопке на экране-заставке)
 function enterApp() {
   const titleScreen = document.getElementById('title-screen');
   if (titleScreen) {
@@ -22,12 +21,11 @@ function enterApp() {
     setTimeout(() => {
       titleScreen.style.display = 'none';
       titleScreen.remove();
-      showRulesModal(); // Показываем правила после входа
+      showRulesModal();
     }, 1000);
   }
 }
 
-// Предзагрузка голосов для iOS
 if ('speechSynthesis' in window) {
   speechSynthesis.getVoices();
   speechSynthesis.onvoiceschanged = () => speechSynthesis.getVoices();
@@ -85,53 +83,40 @@ function speak(text, gender) {
         if (female) u.voice = female; else u.pitch = 1.15;
       }
     }
-    
     setTimeout(() => { speechSynthesis.speak(u); }, 100);
-  } catch (e) {
-    console.warn("Ошибка синтеза речи", e);
-  }
+  } catch (e) { console.warn("Ошибка синтеза речи", e); }
 }
 
-// --- СИСТЕМА МУЗЫКИ (РАБОТАЕТ ОДИНАКОВО НА ВСЕХ УСТРОЙСТВАХ) ---
+function speakHistory(index) {
+  if (!state || !state.history[index]) return;
+  const item = state.history[index];
+  speak(item.a, CASES[activeCaseId].gender);
+}
+
+// --- СИСТЕМА МУЗЫКИ ---
 let audioCtx = null;
 let bgMusicSource = null;
 let bgMusicGain = null;
-let bgMusicVolume = parseFloat(localStorage.getItem('cabinet_bg_volume') || '0.05'); // Громкость по умолчанию
+const bgMusicVolume = 0.05;
 
 function initAudio() {
   if (audioCtx) return;
   try {
     audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-
-    // Принудительно "будим" аудио-контекст при клике
-    if (audioCtx.state === 'suspended') {
-      audioCtx.resume();
-    }
-
-    // Загружаем музыку через Web Audio API, чтобы обойти ограничения iOS
     fetch('bg_music.mp3')
-      .then(response => {
-        if (!response.ok) throw new Error('Файл bg_music.mp3 не найден на сервере (404)');
-        return response.arrayBuffer();
-      })
+      .then(response => response.arrayBuffer())
       .then(arrayBuffer => audioCtx.decodeAudioData(arrayBuffer))
       .then(audioBuffer => {
         bgMusicSource = audioCtx.createBufferSource();
         bgMusicSource.buffer = audioBuffer;
         bgMusicSource.loop = true;
-
         bgMusicGain = audioCtx.createGain();
-        bgMusicGain.gain.value = soundEnabled ? bgMusicVolume : 0; // Задаем громкость
-
+        bgMusicGain.gain.value = bgMusicVolume;
         bgMusicSource.connect(bgMusicGain);
         bgMusicGain.connect(audioCtx.destination);
-        
-        if (soundEnabled) {
-          bgMusicSource.start(0);
-        }
+        if (soundEnabled) bgMusicSource.start(0);
       })
-      .catch(e => console.error("Ошибка загрузки фоновой музыки:", e.message));
-
+      .catch(e => console.log("Ошибка загрузки фоновой музыки", e));
   } catch (e) { console.log("Аудио не поддерживается", e); }
 }
 
@@ -139,22 +124,13 @@ function toggleSound() {
   soundEnabled = !soundEnabled;
   localStorage.setItem('cabinet_sound', soundEnabled);
   document.getElementById('sound-btn').innerHTML = soundEnabled ? '🔊' : '🔇';
-  
   if (soundEnabled) { 
     if (!audioCtx) initAudio(); 
     if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
-    if (bgMusicGain) bgMusicGain.gain.value = bgMusicVolume; 
+    if (bgMusicGain) bgMusicGain.gain.value = bgMusicVolume;
   } else { 
-    if (bgMusicGain) bgMusicGain.gain.value = 0; 
+    if (bgMusicGain) bgMusicGain.gain.value = 0;
     if ('speechSynthesis' in window) speechSynthesis.cancel(); 
-  }
-
-  // Обновляем тумблер в настройках, если мы находимся на экране статистики
-  const toggleBtn = document.getElementById('toggle-sound-btn');
-  if (toggleBtn) {
-    toggleBtn.style.background = soundEnabled ? '#9dcf9f' : '#333';
-    toggleBtn.style.borderColor = soundEnabled ? '#9dcf9f' : '#555';
-    toggleBtn.innerHTML = `<div style="position:absolute; top:2px; left:${soundEnabled ? '22px' : '2px'}; width:18px; height:18px; background:${soundEnabled ? '#0b0d10' : '#888'}; border-radius:50%; transition:all 0.3s;"></div>`;
   }
 }
 
@@ -180,13 +156,9 @@ function playSound(type) {
     osc.connect(gain); gain.connect(audioCtx.destination); osc.start(now); osc.stop(now + 0.2);
   } else if (type === 'empty') {
     const osc = audioCtx.createOscillator(); const gain = audioCtx.createGain();
-    osc.type = 'triangle'; 
-    osc.frequency.setValueAtTime(250, now); 
-    osc.frequency.exponentialRampToValueAtTime(150, now + 0.1);
-    gain.gain.setValueAtTime(0.1, now); 
-    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
-    osc.connect(gain); gain.connect(audioCtx.destination); 
-    osc.start(now); osc.stop(now + 0.1);
+    osc.type = 'triangle'; osc.frequency.setValueAtTime(250, now); osc.frequency.exponentialRampToValueAtTime(150, now + 0.1);
+    gain.gain.setValueAtTime(0.1, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+    osc.connect(gain); gain.connect(audioCtx.destination); osc.start(now); osc.stop(now + 0.1);
   }
 }
 
@@ -206,10 +178,25 @@ function vibrate(type) {
 }
 
 // ============================================================================
-// БЛОК 4: УТИЛИТЫ И РАБОТА С ДАННЫМИ (LOCALSTORAGE)
+// БЛОК 4: УТИЛИТЫ, ДАННЫЕ И СОБЫТИЯ
 // ============================================================================
+const EVENTS = [
+  { id: 'silence', text: 'Клиент внезапно замолкает и отводит взгляд в сторону.', options: [ { text: 'Сделать паузу и дать время', effect: 10 }, { text: 'Сразу задать следующий вопрос', effect: -10 }, { text: 'Мягко спросить: «О чём вы сейчас думаете?»', effect: 5 } ]},
+  { id: 'cry', text: 'Клиент начинает плакать, закрывая лицо руками.', options: [ { text: 'Молча предложить воду и салфетки', effect: 10 }, { text: 'Сказать: «Успокойтесь, возьмите себя в руки»', effect: -15 }, { text: 'Спросить: «Что именно вызвало эти слёзы?»', effect: 5 } ]},
+  { id: 'angry', text: 'Клиент злится и повышает голос: «Вы меня вообще слушаете?!»', options: [ { text: 'Признать право злиться: «Я вижу, вам больно»', effect: 10 }, { text: 'Начать спорить и защищаться', effect: -20 }, { text: 'Молча перевести тему на другой вопрос', effect: -5 } ]},
+  { id: 'panic', text: 'Клиент начинает часто дышать и хватается за сердце: «Мне кажется, я сейчас умру».', options: [ { text: 'Спокойно предложить подышать вместе', effect: 10 }, { text: 'Сказать: «Это просто паника, успокойтесь»', effect: -15 }, { text: 'Вызвать скорую', effect: -5 } ]},
+  { id: 'laugh', text: 'Клиент нервно смеётся и говорит: «Даже не знаю, зачем я вам это рассказываю».', options: [ { text: 'Поддержать: «Иногда смех помогает снять напряжение»', effect: 10 }, { text: 'Строго сказать: «Здесь не место шуткам»', effect: -15 }, { text: 'Спросить: «Что стоит за этим смехом?»', effect: 5 } ]},
+  { id: 'distracted', text: 'Клиент отвлекается на телефон и говорит: «Извините, очень важное сообщение».', options: [ { text: 'Спокойно подождать и продолжить', effect: 5 }, { text: 'Раздражённо сказать: «Мы здесь не для этого»', effect: -15 }, { text: 'Спросить: «Это связано с тем, о чём мы говорим?»', effect: 10 } ]},
+  { id: 'guilt', text: 'Клиент начинает извиняться: «Простите, что я трачу ваше время».', options: [ { text: 'Ответить: «Ваше время и ваши чувства важны»', effect: 10 }, { text: 'Сказать: «Да, давайте быстрее»', effect: -20 }, { text: 'Спросить: «Почему вы чувствуете себя виноватым?»', effect: 5 } ]},
+  { id: 'compliment', text: 'Клиент неожиданно хвалит вас: «Вы единственный, кто меня понимает».', options: [ { text: 'Мягко вернуть фокус: «Расскажите, что именно вас поняло?»', effect: 10 }, { text: 'Согласиться: «Да, я профессионал»', effect: -10 }, { text: 'Смутиться и промолчать', effect: -5 } ]},
+  { id: 'distrust', text: 'Клиент сомневается: «А вы вообще компетентны? Может, вы студент-практикант?»', options: [ { text: 'Спокойно ответить: «Важно, чтобы вам было комфортно. Что вас настораживает?»', effect: 10 }, { text: 'Обидеться и защищаться', effect: -20 }, { text: 'Перевести тему', effect: -5 } ]},
+  { id: 'forget', text: 'Клиент хмурится: «Извините, я забыл, о чём мы говорили».', options: [ { text: 'Кратко напомнить ключевую мысль', effect: 10 }, { text: 'Сказать: «Вы невнимательны»', effect: -15 }, { text: 'Спросить: «Что запомнилось вам?»', effect: 5 } ]},
+  { id: 'somatic', text: 'Клиент жалуется: «У меня разболелась голова от этих разговоров».', options: [ { text: 'Предложить паузу и воду', effect: 10 }, { text: 'Сказать: «Это психосоматика, вы придумываете»', effect: -20 }, { text: 'Спросить: «Когда именно началась боль?»', effect: 5 } ]},
+  { id: 'manipulation', text: 'Клиент пытается перевести внимание: «А вы сами как справляетесь с таким?»', options: [ { text: 'Мягко вернуть границы: «Давайте вернёмся к вам»', effect: 10 }, { text: 'Рассказать о себе', effect: -15 }, { text: 'Отказаться отвечать резко', effect: -5 } ]}
+];
+
 function resetCase() { 
-  state = { step: 0, score: 0, clues: new Set(), history: [], asked: new Set(), version: null, currentStepAsked: 0, trust: 100, pendingEvent: null, usedEvents: new Set(), eventsTriggered: 0, failed: false }; 
+  state = { step: 0, score: 0, clues: new Set(), history: [], asked: new Set(), version: null, currentStepAsked: 0, trust: 100, pendingEvent: null, usedEvents: new Set(), eventsTriggered: 0, failed: false, readyForVersion: false }; 
 }
 function getSkills() { return JSON.parse(localStorage.getItem('cabinet_skills') || '{"intellect":0,"deduction":0,"empathy":0,"attention":0}'); }
 
@@ -396,24 +383,6 @@ function openLecture(lectureId) {
 function openStats() { playSound('click'); view = 'stats'; render(); }
 
 // ============================================================================
-// МАССИВ СЛУЧАЙНЫХ СОБЫТИЙ (Должен быть до Блока 7!)
-// ============================================================================
-const EVENTS = [
-  { id: 'silence', text: 'Клиент внезапно замолкает и отводит взгляд в сторону.', options: [ { text: 'Сделать паузу и дать ему время', effect: 10 }, { text: 'Сразу задать следующий вопрос', effect: -10 }, { text: 'Мягко спросить: «О чём вы сейчас думаете?»', effect: 5 } ]},
-  { id: 'cry', text: 'Клиент начинает плакать, закрывая лицо руками.', options: [ { text: 'Молча предложить воду и салфетки', effect: 10 }, { text: 'Сказать: «Успокойтесь, возьмите себя в руки»', effect: -15 }, { text: 'Спросить: «Что именно вызвало эти слёзы?»', effect: 5 } ]},
-  { id: 'angry', text: 'Клиент злится и повышает голос: «Вы меня вообще слушаете?!»', options: [ { text: 'Признать его право злиться: «Я вижу, вам больно»', effect: 10 }, { text: 'Начать спорить и защищаться', effect: -20 }, { text: 'Молча перевести тему на другой вопрос', effect: -5 } ]},
-  { id: 'panic', text: 'Клиент начинает часто дышать и хватается за сердце: «Мне кажется, я сейчас умру».', options: [ { text: 'Спокойно предложить подышать вместе', effect: 10 }, { text: 'Сказать: «Это просто паника, успокойтесь»', effect: -15 }, { text: 'Вызвать скорую', effect: -5 } ]},
-  { id: 'laugh', text: 'Клиент нервно смеётся и говорит: «Даже не знаю, зачем я вам это рассказываю».', options: [ { text: 'Поддержать: «Иногда смех помогает снять напряжение»', effect: 10 }, { text: 'Строго сказать: «Здесь не место шуткам»', effect: -15 }, { text: 'Спросить: «Что стоит за этим смехом?»', effect: 5 } ]},
-  { id: 'distracted', text: 'Клиент отвлекается на телефон и говорит: «Извините, очень важное сообщение».', options: [ { text: 'Спокойно подождать и продолжить', effect: 5 }, { text: 'Раздражённо сказать: «Мы здесь не для этого»', effect: -15 }, { text: 'Спросить: «Это связано с тем, о чём мы говорим?»', effect: 10 } ]},
-  { id: 'guilt', text: 'Клиент начинает извиняться: «Простите, что я трачу ваше время».', options: [ { text: 'Ответить: «Ваше время и ваши чувства важны»', effect: 10 }, { text: 'Сказать: «Да, давайте быстрее»', effect: -20 }, { text: 'Спросить: «Почему вы чувствуете себя виноватым?»', effect: 5 } ]},
-  { id: 'compliment', text: 'Клиент неожиданно хвалит вас: «Вы единственный, кто меня понимает».', options: [ { text: 'Мягко вернуть фокус: «Расскажите, что именно вас поняло?»', effect: 10 }, { text: 'Согласиться: «Да, я профессионал»', effect: -10 }, { text: 'Смутиться и промолчать', effect: -5 } ]},
-  { id: 'distrust', text: 'Клиент сомневается: «А вы вообще компетентны? Может, вы студент-практикант?»', options: [ { text: 'Спокойно ответить: «Важно, чтобы вам было комфортно. Что вас настораживает?»', effect: 10 }, { text: 'Обидеться и защищаться', effect: -20 }, { text: 'Перевести тему', effect: -5 } ]},
-  { id: 'forget', text: 'Клиент хмурится: «Извините, я забыл, о чём мы говорили».', options: [ { text: 'Кратко напомнить ключевую мысль', effect: 10 }, { text: 'Сказать: «Вы невнимательны»', effect: -15 }, { text: 'Спросить: «Что запомнилось вам?»', effect: 5 } ]},
-  { id: 'somatic', text: 'Клиент жалуется: «У меня разболелась голова от этих разговоров».', options: [ { text: 'Предложить паузу и воду', effect: 10 }, { text: 'Сказать: «Это психосоматика, вы придумываете»', effect: -20 }, { text: 'Спросить: «Когда именно началась боль?»', effect: 5 } ]},
-  { id: 'manipulation', text: 'Клиент пытается перевести внимание: «А вы сами как справляетесь с таким?»', options: [ { text: 'Мягко вернуть границы: «Давайте вернёмся к вам»', effect: 10 }, { text: 'Рассказать о себе', effect: -15 }, { text: 'Отказаться отвечать резко', effect: -5 } ]}
-];
-
-// ============================================================================
 // БЛОК 7: ЛОГИКА ИГРОВОГО ПРОЦЕССА
 // ============================================================================
 function startInterview() { 
@@ -426,31 +395,15 @@ function startInterview() {
 
 function ask(qid, btn) {
   if (state.asked.has(qid)) return; 
-  
   const step = CASES[activeCaseId].steps[state.step - 1]; 
   const q = step.questions.find(x => x.id === qid); 
   if (!q) return;
   
-  // Визуальный отклик на нажатие (кнопка сжимается)
-  if (btn) {
-    btn.style.transform = 'scale(0.96)';
-    btn.style.opacity = '0.7';
-    btn.style.transition = 'all 0.15s';
-  }
+  if (btn) { btn.style.transform = 'scale(0.96)'; btn.style.opacity = '0.7'; btn.style.transition = 'all 0.15s'; }
 
-  // Задержка 150 мс, чтобы Android успел отрисовать нажатие и не было "тупняка"
   setTimeout(() => {
-      playSound('click'); 
-    state.asked.add(qid); 
-    state.score += q.score || 0; 
-    
-    if (q.clue) {
-      state.clues.add(q.clue);
-      playSound('success'); // Звонкий звук, если нашли зацепку
-    } else {
-      playSound('empty'); // Глухой звук, если вопрос пустой
-    }
-    
+    playSound('click'); state.asked.add(qid); state.score += q.score || 0; 
+    if (q.clue) { state.clues.add(q.clue); playSound('success'); } else { playSound('empty'); }
     if (q.skill) addSkill(q.skill, q.id);
     
     state.history.push({ q: q.text, a: q.answer, clue: q.clue });
@@ -461,10 +414,7 @@ function ask(qid, btn) {
       let availableEvents = EVENTS.filter(e => !state.usedEvents.has(e.id));
       if (availableEvents.length > 0) {
         let ev = availableEvents[Math.floor(Math.random() * availableEvents.length)];
-        state.pendingEvent = ev;
-        state.usedEvents.add(ev.id);
-        state.eventsTriggered++;
-        eventTriggered = true;
+        state.pendingEvent = ev; state.usedEvents.add(ev.id); state.eventsTriggered++; eventTriggered = true;
       }
     }
 
@@ -472,16 +422,24 @@ function ask(qid, btn) {
     if (allowedTries === 0) allowedTries = 1;
     
     if (!eventTriggered && state.currentStepAsked >= allowedTries) {
-      state.step += 1;
+      if (state.step >= CASES[activeCaseId].steps.length) {
+        state.readyForVersion = true;
+      } else {
+        state.step += 1;
+      }
       state.currentStepAsked = 0;
     }
     
     render();
-
-    if (canVoice(activeCaseId)) {
-      setTimeout(() => { speak(q.answer, CASES[activeCaseId].gender); }, 50);
-    }
+    if (canVoice(activeCaseId)) { setTimeout(() => { speak(q.answer, CASES[activeCaseId].gender); }, 50); }
   }, 150);
+}
+
+function goToVersion() {
+  playSound('click');
+  state.readyForVersion = false;
+  state.step = 3;
+  render();
 }
 
 function resolveEvent(index) {
@@ -501,7 +459,15 @@ function resolveEvent(index) {
   const step = CASES[activeCaseId].steps[state.step - 1];
   let allowedTries = step.questions.filter(question => question.clue !== null).length;
   if (allowedTries === 0) allowedTries = 1;
-  if (state.currentStepAsked >= allowedTries) { state.step += 1; state.currentStepAsked = 0; }
+  
+  if (state.currentStepAsked >= allowedTries) { 
+    if (state.step >= CASES[activeCaseId].steps.length) {
+      state.readyForVersion = true; 
+    } else {
+      state.step += 1; 
+    }
+    state.currentStepAsked = 0; 
+  }
   render();
 }
 
@@ -568,6 +534,24 @@ function finishCase() {
 // ============================================================================
 // БЛОК 8: ФУНКЦИИ ОТРИСОВКИ ИНТЕРФЕЙСА (UI)
 // ============================================================================
+
+function buildHistoryHtml() {
+  return state.history.map((h, i) => {
+    let voiceHtml = '';
+    if (i === state.history.length - 1 && !canVoice(activeCaseId)) {
+      voiceHtml = `<button class="voice-lock" onclick="startCase('${TRIAL_CASE_ID}')">🔊 Озвучка — в подписке. Попробовать бесплатно в деле «Любовь-маньяк»</button>`;
+    }
+
+    return `
+    <div class="card" style="margin-bottom: 8px; background: rgba(20,26,22,0.6); border-left: 2px solid #5a6a5e;">
+      <div style="font-size: 11px; color: #8a9a8e; margin-bottom: 4px;">Вы спросили: ${h.q}</div>
+      <div class="client" onclick="speakHistory(${i})" style="cursor: pointer;" title="Нажмите, чтобы прослушать">${h.a}</div>
+      ${h.clue ? `<div class="meta" style="margin-top: 8px; font-size: 12px; color: #a8b5a5;"><span style="color: #9dcf9f; font-weight: bold;">Зацепка: ${CLUE_LABELS[h.clue] || h.clue}</span></div>` : `<div class="meta" style="margin-top: 8px; font-size: 12px; color: #a8b5a5;"><span>Пустой вопрос — зацепки нет</span></div>`}
+      ${voiceHtml}
+    </div>
+  `}).join('');
+}
+
 function renderHome() {
   const completed = JSON.parse(localStorage.getItem('cabinet_completed_cases') || '[]');
   const skills = getSkills();
@@ -665,9 +649,19 @@ function renderStudy() {
     return `<div class="${cardClass}" onclick="openLecture('${id}')" style="cursor: pointer;">${stampHtml}<div class="case-card-img" style="background-image: url('${lec.image}');"></div><div class="case-card-content"><div class="case-card-title">${lec.title}</div><div class="case-card-info">Лекция</div></div></div>`;
   }).join('');
   
-  const glossaryBtn = `<button class="action" onclick="openGlossary()" style="text-align:center; margin-top:10px; background:rgba(212,184,114,0.2); border-color:#d4b872;">📖 Открыть глоссарий</button>`;
+  const glossaryBtn = `
+    <button class="action" onclick="openGlossary()" style="text-align:center; margin-top:0; margin-bottom:16px; background:rgba(212,184,114,0.2); border-color:#d4b872;">
+      📖 Открыть глоссарий
+    </button>`;
   
-  root.innerHTML = `<div class="card"><h2 style="font-size:16px;color:#e8ebd9;margin:0 0 10px;">Библиотека</h2>${tabsHtml}<div>${lecturesHtml}</div>${glossaryBtn}</div>`;
+  root.innerHTML = `
+    <div class="card">
+      <h2 style="font-size:16px;color:#e8ebd9;margin:0 0 10px;">Библиотека</h2>
+      ${tabsHtml}
+      ${glossaryBtn}
+      <div>${lecturesHtml}</div>
+    </div>
+  `;
 }
 
 function highlightTerms(html) {
@@ -726,62 +720,14 @@ function buildChartHtml(data) {
 }
 
 function renderStats() {
-  const visits = JSON.parse(localStorage.getItem('cabinet_visits') || '[]'); 
-  const days = ['Пн','Вт','Ср','Чт','Пт','Сб','Вс']; 
-  const skills = getSkills(); 
-  const counters = JSON.parse(localStorage.getItem('cabinet_counters_by_date') || '{}'); 
-  const maxSkill = 10;
-
+  const visits = JSON.parse(localStorage.getItem('cabinet_visits') || '[]'); const days = ['Пн','Вт','Ср','Чт','Пт','Сб','Вс']; const skills = getSkills(); const counters = JSON.parse(localStorage.getItem('cabinet_counters_by_date') || '{}'); const maxSkill = 10;
   const daysHtml = days.map((day, i) => `<div class="chart-col"><div class="chart-square ${visits.includes(i) ? 'active' : ''}"></div><div class="chart-label">${day}</div></div>`).join('');
-  
   const skillsHtml = `<div class="skill-row"><div class="skill-name">Интеллект</div><div class="skill-bar-bg"><div class="skill-bar-fill" style="width: ${Math.min((skills.intellect/maxSkill)*100,100)}%"></div></div><div class="skill-value">${skills.intellect}</div></div><div class="skill-row"><div class="skill-name">Дедукция</div><div class="skill-bar-bg"><div class="skill-bar-fill" style="width: ${Math.min((skills.deduction/maxSkill)*100,100)}%"></div></div><div class="skill-value">${skills.deduction}</div></div><div class="skill-row"><div class="skill-name">Эмпатия</div><div class="skill-bar-bg"><div class="skill-bar-fill" style="width: ${Math.min((skills.empathy/maxSkill)*100,100)}%"></div></div><div class="skill-value">${skills.empathy}</div></div><div class="skill-row"><div class="skill-name">Внимание</div><div class="skill-bar-bg"><div class="skill-bar-fill" style="width: ${Math.min((skills.attention/maxSkill)*100,100)}%"></div></div><div class="skill-value">${skills.attention}</div></div>`;
-  
   const chartHtml = buildChartHtml(counters);
   const legendHtml = `<div class="chart-legend"><span><div class="legend-color cases"></div> Приёмы</span><span><div class="legend-color study"></div> Лекции</span></div>`;
-  
   const achBtn = `<button class="action" onclick="openAchievements()" style="text-align:center; margin-top:10px; background:rgba(212,184,114,0.2); border-color:#d4b872;">🎯 Посмотреть достижения</button>`;
-  
-  // НОВЫЙ БЛОК НАСТРОЕК
-  const settingsHtml = `
-    <div class="card" style="margin-top: 20px;">
-      <h2 style="font-size:14px;color:#e8ebd9;margin:0 0 15px;">⚙️ Настройки</h2>
-      
-      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:15px;">
-        <span style="color:#d0dac9; font-size:13px;">Громкость музыки</span>
-        <input type="range" id="volume-slider" min="0" max="0.5" step="0.01" value="${bgMusicVolume}" style="width:120px; accent-color:#9dcf9f; cursor:pointer;">
-      </div>
-      
-      <div style="display:flex; align-items:center; justify-content:space-between;">
-        <span style="color:#d0dac9; font-size:13px;">Звуки и вибрация</span>
-        <div id="toggle-sound-btn" onclick="toggleSound()" style="background:${soundEnabled ? '#9dcf9f' : '#333'}; border:1px solid ${soundEnabled ? '#9dcf9f' : '#555'}; width:44px; height:24px; border-radius:12px; position:relative; cursor:pointer; transition:all 0.3s;">
-          <div style="position:absolute; top:2px; left:${soundEnabled ? '22px' : '2px'}; width:18px; height:18px; background:${soundEnabled ? '#0b0d10' : '#888'}; border-radius:50%; transition:all 0.3s;"></div>
-        </div>
-      </div>
-    </div>
-  `;
-
-  root.innerHTML = `
-    ${achBtn}
-    <div class="card"><h2 style="font-size:14px;color:#e8ebd9;margin:0;">Дни посещений</h2><div class="week-chart">${daysHtml}</div></div>
-    <div class="card"><h2 style="font-size:13px;margin:0 0 10px;">Навыки</h2>${skillsHtml}</div>
-    <div class="card"><h2 style="font-size:13px;margin:0 0 10px;">Активность за неделю</h2><div class="bar-chart">${chartHtml}</div>${legendHtml}</div>
-    ${settingsHtml}
-    <button class="action" style="text-align:center; background: transparent; color: #c0392b; border-color: #c0392b; margin-top: 20px;" onclick="resetAllProgress()">Сбросить весь прогресс</button>
-  `;
-
-  // Привязка ползунка громкости
-  setTimeout(() => {
-    const slider = document.getElementById('volume-slider');
-    if (slider) {
-      slider.addEventListener('input', (e) => {
-        const val = parseFloat(e.target.value);
-        localStorage.setItem('cabinet_bg_volume', val);
-        if (bgMusicGain) {
-          bgMusicGain.gain.value = soundEnabled ? val : 0; 
-        }
-      });
-    }
-  }, 100);
+  root.innerHTML = `${achBtn}<div class="card"><h2 style="font-size:14px;color:#e8ebd9;margin:0;">Дни посещений</h2><div class="week-chart">${daysHtml}</div></div><div class="card"><h2 style="font-size:13px;margin:0 0 10px;">Навыки</h2>${skillsHtml}</div><div class="card"><h2 style="font-size:13px;margin:0 0 10px;">Активность за неделю</h2><div class="bar-chart">${chartHtml}</div>${legendHtml}</div>
+  <button class="action" style="text-align:center; background: transparent; color: #c0392b; border-color: #c0392b; margin-top: 20px;" onclick="resetAllProgress()">Сбросить весь прогресс</button>`;
 }
 
 function clientBrief() { const c = CASES[activeCaseId]; return `<div class="client-brief"><div class="label">Клиент: ${c.clientName}</div><div class="client">«${c.intro}»</div></div>`; }
@@ -805,33 +751,34 @@ function renderIntro() {
 }
 
 function renderQuestion(stepNum) {
+  if (state.readyForVersion) {
+    const cluesList = Array.from(state.clues).map(c => CLUE_LABELS[c] || c).join(', ');
+    root.innerHTML = `
+      ${clientBrief()}
+      ${trustBarHtml()}
+      ${buildHistoryHtml()}
+      <div class="card" style="text-align: center; border-color: #d4b872; background: rgba(40,30,10,0.6); margin-top: 20px;">
+        <div style="font-size: 40px; margin-bottom: 10px;">🔍</div>
+        <h3 style="color: #d4b872; margin-top: 0;">Улик достаточно!</h3>
+        <p style="color: #d0dac9; font-size: 14px; line-height: 1.5;">Вы выслушали клиента и собрали доступные зацепки. Теперь пришло время выдвинуть вашу версию того, что происходит.</p>
+        ${cluesList ? `<div style="color: #9dcf9f; font-size: 13px; margin-bottom: 15px; font-weight: bold;">Ваши зацепки: ${cluesList}</div>` : ''}
+        <button class="action" style="background: #5a6a5e; text-align: center; font-weight: bold; margin-top: 15px;" onclick="goToVersion()">Перейти к выбору версии</button>
+      </div>
+    `;
+    return;
+  }
+
   const step = CASES[activeCaseId].steps[stepNum - 1];
   let allowedTries = step.questions.filter(q => q.clue !== null).length;
   if (allowedTries === 0) allowedTries = 1; 
   const availableQuestions = step.questions.filter(q => !state.asked.has(q.id));
 
-  const historyHtml = state.history.map((h, i) => {
-    let voiceHtml = '';
-    if (i === state.history.length - 1 && !canVoice(activeCaseId)) {
-      voiceHtml = `<button class="voice-lock" onclick="startCase('${TRIAL_CASE_ID}')">🔊 Озвучка — в подписке. Попробовать бесплатно в деле «Любовь-маньяк»</button>`;
-    }
-
-    return `
-    <div class="card" style="margin-bottom: 8px; background: rgba(20,26,22,0.6); border-left: 2px solid #5a6a5e;">
-      <div style="font-size: 11px; color: #8a9a8e; margin-bottom: 4px;">Вы спросили: ${h.q}</div>
-      <div class="client" onclick="speak('${h.a.replace(/'/g, "\\'")}', '${CASES[activeCaseId].gender}')" style="cursor: pointer;" title="Нажмите, чтобы прослушать">${h.a}</div>
-      ${h.clue ? `<div class="meta" style="margin-top: 8px; font-size: 12px; color: #a8b5a5;"><span style="color: #9dcf9f; font-weight: bold;">Зацепка: ${CLUE_LABELS[h.clue] || h.clue}</span></div>` : `<div class="meta" style="margin-top: 8px; font-size: 12px; color: #a8b5a5;"><span>Пустой вопрос — зацепки нет</span></div>`}
-      ${voiceHtml}
-    </div>
-  `}).join('');
-
-  // Передаем this, чтобы работала задержка нажатия
   const buttons = availableQuestions.map(q => `<button class="action" onclick="ask('${q.id}', this)">${q.text}</button>`).join('');
   
   root.innerHTML = `
     ${clientBrief()}
     ${trustBarHtml()}
-    ${historyHtml}
+    ${buildHistoryHtml()}
     <div class="card" style="margin-top: 20px; border-top: 2px solid #4a5a50;">
       <div style="display:flex; justify-content:space-between; margin-bottom:10px;">
         <div class="client" style="font-weight: bold; color: #e8ebd9;">${step.prompt}</div>
@@ -845,13 +792,17 @@ function renderQuestion(stepNum) {
 
 function renderEvent() {
   const ev = state.pendingEvent;
+  const gender = CASES[activeCaseId].gender;
+  const clientWord = gender === 'female' ? 'Клиентка' : 'Клиент';
+  let evText = ev.text.replace(/Клиент/g, clientWord);
+  
   const optionsHtml = ev.options.map((opt, index) => `<button class="action" onclick="resolveEvent(${index})">${opt.text}</button>`).join('');
   root.innerHTML = `
     ${clientBrief()}
     ${trustBarHtml()}
     <div class="card" style="border-left: 3px solid #d4b872; background: rgba(26,34,28,.95);">
       <div style="font-size: 11px; color: #d4b872; text-transform: uppercase; margin-bottom: 8px;">Событие</div>
-      <div class="client" style="margin-bottom: 16px;">${ev.text}</div>
+      <div class="client" style="margin-bottom: 16px;">${evText}</div>
       ${optionsHtml}
     </div>
   `;
@@ -870,14 +821,20 @@ function renderFail() {
 
 function renderVersion() { 
   const buttons = CASES[activeCaseId].versions.map(v => `<button class="action" onclick="chooseVersion('${v.id}')">${v.text}</button>`).join(''); 
+  const cluesList = Array.from(state.clues).map(c => CLUE_LABELS[c] || c).join(', ');
+  
   root.innerHTML = `
     ${clientBrief()}
     ${trustBarHtml()}
-    <div class="card">
-      <div class="client">Ваша версия?</div>
+    ${buildHistoryHtml()}
+    <div class="card" style="margin-top: 10px; border-top: 2px solid #d4b872;">
+      <div class="client" style="font-weight: bold; color: #d4b872; margin-bottom: 10px;">Ваша версия?</div>
       ${buttons}
     </div>
-    <div style="font-size: 12px; color: #b8c4b3; margin-top: 10px; text-align: center;">Очки: ${state.score} · Зацепок: ${state.clues.size}</div>
+    <div style="font-size: 12px; color: #b8c4b3; margin-top: 10px; text-align: center;">
+      Очки: ${state.score} · Зацепок: ${state.clues.size} <br>
+      <span style="color: #9dcf9f;">${cluesList ? 'Найденные зацепки: ' + cluesList : 'Зацепки не найдены'}</span>
+    </div>
   `; 
 }
 
@@ -895,6 +852,11 @@ function renderReview() {
     `;
   }
 
+  const relatedLecture = CASES[activeCaseId].relatedLecture;
+  const theoryBtn = relatedLecture && LECTURES[relatedLecture] 
+    ? `<button class="action" onclick="openLecture('${relatedLecture}')" style="text-align:center; margin-top:10px; background:rgba(212,184,114,0.2); border-color:#d4b872;">📖 Подробнее к теории</button>` 
+    : '';
+
   root.innerHTML = `
     ${clientBrief()}
     <div class="card">
@@ -905,6 +867,7 @@ function renderReview() {
       </div>
     </div>
     ${promoHtml}
+    ${theoryBtn}
     <div class="card" style="border-left: 3px solid #c0392b; background: rgba(40,20,20,0.5);">
       <div style="font-size: 12px; color: #e8ebd9; text-align: center;">Если вы чувствуете, что вам нужна реальная поддержка — она существует.</div>
       <button class="action" style="text-align: center; background: transparent; border-color: #c0392b; color: #c0392b; margin-top: 8px;" onclick="alert('Телефон доверия: 8-800-2000-122 (бесплатно, анонимно)')">📞 Мне нужна реальная помощь</button>
@@ -920,9 +883,7 @@ trackVisit();
 resetCase(); 
 render();
 
-// --- ВСПЛЫВАЮЩЕЕ ОКНО С ПРАВИЛАМИ ---
 function showRulesModal() {
-  // Если окно уже открыто, не открываем второе
   if (document.getElementById('rules-modal')) return;
 
   const overlay = document.createElement('div');
@@ -959,5 +920,4 @@ function showRulesModal() {
   document.body.appendChild(overlay);
 }
 
-// Вызываем окно с правилами через 1.5 секунды после загрузки (когда исчезнет прелоадер)
 setTimeout(showRulesModal, 1500);
