@@ -63,6 +63,9 @@ const backBtn = document.getElementById('back-btn');
 const bottomNav = document.getElementById('bottom-nav');
 
 // ============================================================================
+// ============================================================================
+// ============================================================================
+// ============================================================================
 // БЛОК 3: СИСТЕМА ЗВУКА, СИНТЕЗА РЕЧИ И ВИБРАЦИИ
 // ============================================================================
 let speechVoices = [];
@@ -102,6 +105,7 @@ function initAudio() {
   if (audioCtx) return;
   try {
     audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (location.protocol === 'file:') return; // не грузим музыку локально из-за CORS
     fetch('bg_music.mp3')
       .then(r => r.arrayBuffer())
       .then(buf => audioCtx.decodeAudioData(buf))
@@ -140,7 +144,11 @@ function toggleSound() {
 }
 
 function playSound(type) {
-  if (!soundEnabled || !audioCtx || sfxVolume <= 0) return;
+  if (!soundEnabled || sfxVolume <= 0) return;
+  if (!audioCtx) initAudio();
+  if (!audioCtx) return;
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+
   const now = audioCtx.currentTime;
   const v = sfxVolume;
 
@@ -166,6 +174,7 @@ function playSound(type) {
     gain.gain.setValueAtTime(0.1 * v, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
     osc.connect(gain); gain.connect(audioCtx.destination); osc.start(now); osc.stop(now + 0.1);
   } else if (type === 'achievement') {
+    // Спокойный восходящий аккорд (как в прежней версии)
     const playNote = (f, s, d, vol, w) => {
       const o = audioCtx.createOscillator(); const g = audioCtx.createGain();
       o.type = w; o.frequency.setValueAtTime(f, s);
@@ -174,29 +183,30 @@ function playSound(type) {
       g.gain.exponentialRampToValueAtTime(0.001, s + d);
       o.connect(g); g.connect(audioCtx.destination); o.start(s); o.stop(s + d);
     };
-    playNote(392.00, now, 0.30, 0.10, 'triangle');
-    playNote(523.25, now + 0.07, 0.35, 0.11, 'triangle');
-    playNote(659.25, now + 0.14, 0.38, 0.12, 'triangle');
-    playNote(783.99, now + 0.21, 0.42, 0.13, 'triangle');
-    playNote(1046.50, now + 0.29, 0.70, 0.16, 'sine');
-    playNote(1318.51, now + 0.38, 0.85, 0.14, 'sine');
+    playNote(523.25, now, 0.35, 0.11, 'triangle');
+    playNote(659.25, now + 0.09, 0.38, 0.11, 'triangle');
+    playNote(783.99, now + 0.18, 0.42, 0.12, 'triangle');
+    playNote(1046.50, now + 0.27, 0.65, 0.14, 'sine');
   } else if (type === 'streak') {
+    // «ту-дууу»: короткий вводный + длинный мажорный аккорд
     const playNote = (f, s, d, vol, w) => {
       const o = audioCtx.createOscillator(); const g = audioCtx.createGain();
       o.type = w; o.frequency.setValueAtTime(f, s);
       g.gain.setValueAtTime(0, s);
-      g.gain.linearRampToValueAtTime(vol * v, s + 0.02);
+      g.gain.linearRampToValueAtTime(vol * v, s + 0.015);
       g.gain.exponentialRampToValueAtTime(0.001, s + d);
       o.connect(g); g.connect(audioCtx.destination); o.start(s); o.stop(s + d);
     };
-    playNote(196.00, now, 0.55, 0.13, 'sine');
-    playNote(261.63, now + 0.08, 0.55, 0.13, 'sine');
-    playNote(392.00, now + 0.16, 0.55, 0.13, 'triangle');
-    playNote(523.25, now + 0.25, 0.65, 0.14, 'triangle');
-    playNote(659.25, now + 0.36, 0.80, 0.15, 'triangle');
-    playNote(783.99, now + 0.48, 1.05, 0.16, 'triangle');
-    playNote(1046.50, now + 0.62, 1.35, 0.18, 'sine');
-    playNote(1318.51, now + 0.78, 1.55, 0.15, 'sine');
+    // "ту" — короткий вводный
+    playNote(392.00, now, 0.12, 0.16, 'triangle');
+    // "дууу" — аккорд C major, тянется
+    const t2 = now + 0.11;
+    playNote(523.25, t2, 0.90, 0.19, 'triangle');
+    playNote(659.25, t2, 0.90, 0.17, 'triangle');
+    playNote(783.99, t2, 0.90, 0.16, 'triangle');
+    playNote(1046.50, t2 + 0.02, 1.10, 0.14, 'sine');
+    // лёгкая «искра» в конце
+    playNote(1318.51, t2 + 0.18, 0.75, 0.08, 'sine');
   }
 }
 
@@ -386,34 +396,19 @@ function checkAchievements() {
 }
 
 function spawnAchievementConfetti(container) {
-  const colors = ['#f7e6b5', '#e3ca91', '#d9ec68', '#9dcf9f', '#d4b872', '#fff6d6', '#c2a25e', '#b9e2c0'];
-  const count = 34;
-
-  for (let i = 0; i < count; i++) {
+  const colors = ['#e3ca91', '#d4b872', '#9dcf9f', '#d9ec68', '#f7e6b5', '#c2a25e'];
+  for (let i = 0; i < 18; i++) {
     const p = document.createElement('span');
     p.className = 'ach-particle';
-    const angle = (Math.PI * 2 * i) / count + (Math.random() * 0.5 - 0.25);
-    const dist = 80 + Math.random() * 150;
+    const angle = (Math.PI * 2 * i) / 18 + (Math.random() * 0.4 - 0.2);
+    const dist = 70 + Math.random() * 110;
     p.style.setProperty('--dx', `${Math.cos(angle) * dist}px`);
-    p.style.setProperty('--dy', `${Math.sin(angle) * dist - 30}px`);
-    p.style.setProperty('--rot', `${Math.random() * 720 - 360}deg`);
+    p.style.setProperty('--dy', `${Math.sin(angle) * dist - 20}px`);
+    p.style.setProperty('--rot', `${Math.random() * 360 - 180}deg`);
     p.style.background = colors[i % colors.length];
-    p.style.animationDelay = `${Math.random() * 0.16}s`;
-    p.style.animationDuration = `${0.9 + Math.random() * 0.5}s`;
+    p.style.animationDelay = `${Math.random() * 0.12}s`;
     if (i % 3 === 0) p.style.borderRadius = '50%';
-    if (i % 5 === 0) { p.style.width = '5px'; p.style.height = '12px'; }
     container.appendChild(p);
-  }
-}
-
-function spawnAchievementRays(container) {
-  for (let i = 0; i < 12; i++) {
-    const ray = document.createElement('span');
-    ray.className = 'ach-ray';
-    const angle = (360 / 12) * i;
-    ray.style.transform = `rotate(${angle}deg)`;
-    ray.style.animationDelay = `${0.05 + i * 0.03}s`;
-    container.appendChild(ray);
   }
 }
 
@@ -430,23 +425,18 @@ function showNextAchievement() {
   overlay.className = 'achievement-overlay';
   overlay.innerHTML = `
     <div class="ach-popup-card">
-      <div class="ach-flash"></div>
       <div class="ach-confetti-layer" id="ach-confetti-layer"></div>
-      <div class="ach-rays-layer" id="ach-rays-layer"></div>
       <div class="ach-done-pill" style="margin: 0 auto 10px auto;">Получено</div>
-      <div class="ach-badge-icon" style="width: 64px; height: 64px; font-size: 30px; margin: 0 auto 12px auto;">${ach.icon}</div>
-      <div class="ach-title" style="font-size: 19px; text-align: center; margin-bottom: 6px; color: #f7e6b5;">${ach.title}</div>
+      <div class="ach-badge-icon" style="width: 58px; height: 58px; font-size: 28px; margin: 0 auto 12px auto;">${ach.icon}</div>
+      <div class="ach-title" style="font-size: 18px; text-align: center; margin-bottom: 6px; color: #f7e6b5;">${ach.title}</div>
       <div class="ach-desc" style="text-align: center; margin-bottom: 16px;">${ach.desc}</div>
       <button class="action btn-primary" style="margin: 0; text-align: center;" onclick="closeAchievementPopup()">Отлично!</button>
     </div>
   `;
   document.body.appendChild(overlay);
 
-  const confLayer = overlay.querySelector('#ach-confetti-layer');
-  if (confLayer) spawnAchievementConfetti(confLayer);
-
-  const raysLayer = overlay.querySelector('#ach-rays-layer');
-  if (raysLayer) spawnAchievementRays(raysLayer);
+  const layer = overlay.querySelector('#ach-confetti-layer');
+  if (layer) spawnAchievementConfetti(layer);
 
   setTimeout(() => vibrate('success'), 420);
   setTimeout(() => vibrate('success'), 760);
@@ -852,16 +842,16 @@ function registerStreakVisit() {
 }
 
 function spawnStreakParticles(container) {
-  const colors = ['#f7e6b5', '#e3ca91', '#fff6d6', '#d9ec68', '#c2a25e'];
-  for (let i = 0; i < 26; i++) {
+  const colors = ['#fff275', '#ffd000', '#ff9e00', '#ff6b00', '#d9ec68', '#ffffff'];
+  for (let i = 0; i < 30; i++) {
     const p = document.createElement('span');
     p.className = 'streak-particle';
     p.style.left = `${8 + Math.random() * 84}%`;
-    p.style.bottom = `${10 + Math.random() * 30}%`;
+    p.style.bottom = `${8 + Math.random() * 35}%`;
     p.style.background = colors[i % colors.length];
     p.style.animationDelay = `${Math.random() * 1.2}s`;
-    p.style.animationDuration = `${1.4 + Math.random() * 1.4}s`;
-    const size = 4 + Math.random() * 5;
+    p.style.animationDuration = `${1.2 + Math.random() * 1.4}s`;
+    const size = 4 + Math.random() * 6;
     p.style.width = `${size}px`;
     p.style.height = `${size}px`;
     if (i % 3 === 0) p.style.borderRadius = '50%';
@@ -894,17 +884,18 @@ function showStreakModal(streak, week, onClose) {
         <svg class="streak-flame-svg" viewBox="0 0 100 120" fill="none">
           <defs>
             <linearGradient id="flameOuter" x1="50" y1="0" x2="50" y2="120" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stop-color="#fff6d6"/>
-              <stop offset="40%" stop-color="#f0d99c"/>
-              <stop offset="100%" stop-color="#c48a3a"/>
+              <stop offset="0%" stop-color="#fff275"/>
+              <stop offset="45%" stop-color="#ffb703"/>
+              <stop offset="100%" stop-color="#ff4d00"/>
             </linearGradient>
             <linearGradient id="flameInner" x1="50" y1="35" x2="50" y2="115" gradientUnits="userSpaceOnUse">
               <stop offset="0%" stop-color="#ffffff"/>
-              <stop offset="100%" stop-color="#d9ec68"/>
+              <stop offset="55%" stop-color="#ffe600"/>
+              <stop offset="100%" stop-color="#ff8800"/>
             </linearGradient>
           </defs>
           <path d="M52 6C56 28 76 38 74 68C72 92 58 112 50 114C42 112 28 92 26 68C24 46 40 36 44 18C46 10 50 6 52 6Z" fill="url(#flameOuter)"/>
-          <path d="M50 44C53 56 63 62 61 79C60 93 54 104 50 106C46 104 40 93 39 79C38 66 46 60 48 50C49 46 49 44 50 44Z" fill="url(#flameInner)" opacity="0.95"/>
+          <path d="M50 44C53 56 63 62 61 79C60 93 54 104 50 106C46 104 40 93 39 79C38 66 46 60 48 50C49 46 49 44 50 44Z" fill="url(#flameInner)" opacity="0.98"/>
         </svg>
       </div>
 
@@ -1529,13 +1520,12 @@ function acknowledgeTutorialStep() {
       render();
       return;
     }
-    if (tutorialStage === 'case_btn') {
-      tutorialStage = 'case_list';
-      localStorage.setItem('cabinet_tutorial_stage', tutorialStage);
-      playSound('click');
-      openCaseMenu();
-      return;
-    }
+    // Для case_btn, case_list или done — открываем список дел
+    tutorialStage = 'case_list';
+    localStorage.setItem('cabinet_tutorial_stage', tutorialStage);
+    playSound('click');
+    openCaseMenu();
+    return;
   }
 
   if (view === 'case' && !activeCaseId) {
