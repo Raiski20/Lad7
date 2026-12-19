@@ -40,13 +40,23 @@ let activeLectureId = null;
 let state = null;
 let currentLevelFilter = 'easy';
 let currentLectureFilter = 'base';
+let currentGenderFilter = 'all';
+let currentStatusFilter = 'all';
 let lastWonCaseId = null;
 let lastCompletedLectureId = null; 
 let achievementQueue = [];
+let tutorialVisible = localStorage.getItem('cabinet_tutorial_done') !== '1';
+let tutorialStage = localStorage.getItem('cabinet_tutorial_stage') || 'study';
+let tutorialCongratsCase = null;
+let onboardingDone = true;
+let onboardingStep = 0;
 
 let soundEnabled = localStorage.getItem('cabinet_sound') !== 'false';
 let hasSubscription = localStorage.getItem('sub_active') === '1';
 const TRIAL_CASE_ID = 'maniac'; 
+
+let bgMusicVolume = parseFloat(localStorage.getItem('cabinet_music_vol') || '0.05');
+let sfxVolume = parseFloat(localStorage.getItem('cabinet_sfx_vol') || '1');
 
 const root = document.getElementById('app');
 const backBtn = document.getElementById('back-btn');
@@ -65,13 +75,10 @@ function canVoice(caseId) { return hasSubscription || caseId === TRIAL_CASE_ID; 
 
 function speak(text, gender) {
   if (!soundEnabled || !('speechSynthesis' in window)) return;
-  
   try {
     speechSynthesis.cancel(); 
     const u = new SpeechSynthesisUtterance(text);
-    u.lang = 'ru-RU'; 
-    u.volume = 0.9;
-    u.rate = 0.95;
+    u.lang = 'ru-RU'; u.volume = 0.9 * sfxVolume; u.rate = 0.95;
 
     const ruVoices = speechVoices.filter(v => v.lang && v.lang.toLowerCase().startsWith('ru'));
     if (ruVoices.length > 0) {
@@ -87,37 +94,35 @@ function speak(text, gender) {
   } catch (e) { console.warn("Ошибка синтеза речи", e); }
 }
 
-function speakHistory(index) {
-  if (!state || !state.history[index]) return;
-  const item = state.history[index];
-  speak(item.a, CASES[activeCaseId].gender);
-}
-
-// --- СИСТЕМА МУЗЫКИ ---
 let audioCtx = null;
 let bgMusicSource = null;
 let bgMusicGain = null;
-const bgMusicVolume = 0.05;
 
 function initAudio() {
   if (audioCtx) return;
   try {
     audioCtx = new (window.AudioContext || window.webkitAudioContext)();
     fetch('bg_music.mp3')
-      .then(response => response.arrayBuffer())
-      .then(arrayBuffer => audioCtx.decodeAudioData(arrayBuffer))
+      .then(r => r.arrayBuffer())
+      .then(buf => audioCtx.decodeAudioData(buf))
       .then(audioBuffer => {
         bgMusicSource = audioCtx.createBufferSource();
         bgMusicSource.buffer = audioBuffer;
         bgMusicSource.loop = true;
         bgMusicGain = audioCtx.createGain();
-        bgMusicGain.gain.value = bgMusicVolume;
+        bgMusicGain.gain.value = soundEnabled ? bgMusicVolume : 0;
         bgMusicSource.connect(bgMusicGain);
         bgMusicGain.connect(audioCtx.destination);
         if (soundEnabled) bgMusicSource.start(0);
       })
-      .catch(e => console.log("Ошибка загрузки фоновой музыки", e));
+      .catch(e => console.log("Ошибка загрузки музыки", e));
   } catch (e) { console.log("Аудио не поддерживается", e); }
+}
+
+function updateMusicVolume() {
+  if (bgMusicGain && audioCtx) {
+    bgMusicGain.gain.setValueAtTime(soundEnabled ? bgMusicVolume : 0, audioCtx.currentTime);
+  }
 }
 
 function toggleSound() {
@@ -127,58 +132,107 @@ function toggleSound() {
   if (soundEnabled) { 
     if (!audioCtx) initAudio(); 
     if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
-    if (bgMusicGain) bgMusicGain.gain.value = bgMusicVolume;
+    updateMusicVolume();
   } else { 
-    if (bgMusicGain) bgMusicGain.gain.value = 0;
+    updateMusicVolume();
     if ('speechSynthesis' in window) speechSynthesis.cancel(); 
   }
 }
 
 function playSound(type) {
-  if (!soundEnabled || !audioCtx) return;
+  if (!soundEnabled || !audioCtx || sfxVolume <= 0) return;
   const now = audioCtx.currentTime;
-  
+  const v = sfxVolume;
+
   if (type === 'click') {
     const osc = audioCtx.createOscillator(); const gain = audioCtx.createGain();
     osc.type = 'sine'; osc.frequency.setValueAtTime(600, now); osc.frequency.exponentialRampToValueAtTime(800, now + 0.04);
-    gain.gain.setValueAtTime(0, now); gain.gain.linearRampToValueAtTime(0.06, now + 0.005); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+    gain.gain.setValueAtTime(0, now); gain.gain.linearRampToValueAtTime(0.06 * v, now + 0.005); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
     osc.connect(gain); gain.connect(audioCtx.destination); osc.start(now); osc.stop(now + 0.06);
   } else if (type === 'success') {
-    const playNote = (f, s, d, v) => { const o = audioCtx.createOscillator(); const g = audioCtx.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(f, s); g.gain.setValueAtTime(v, s); g.gain.exponentialRampToValueAtTime(0.01, s + d); o.connect(g); g.connect(audioCtx.destination); o.start(s); o.stop(s + d); };
+    const playNote = (f, s, d, vol) => { const o = audioCtx.createOscillator(); const g = audioCtx.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(f, s); g.gain.setValueAtTime(vol * v, s); g.gain.exponentialRampToValueAtTime(0.01, s + d); o.connect(g); g.connect(audioCtx.destination); o.start(s); o.stop(s + d); };
     playNote(880, now, 0.3, 0.1); playNote(1100, now + 0.08, 0.4, 0.1); 
   } else if (type === 'win') {
-    const playNote = (f, s, d, v, w) => { const o = audioCtx.createOscillator(); const g = audioCtx.createGain(); o.type = w; o.frequency.setValueAtTime(f, s); g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(v, s + 0.02); g.gain.exponentialRampToValueAtTime(0.001, s + d); o.connect(g); g.connect(audioCtx.destination); o.start(s); o.stop(s + d); };
+    const playNote = (f, s, d, vol, w) => { const o = audioCtx.createOscillator(); const g = audioCtx.createGain(); o.type = w; o.frequency.setValueAtTime(f, s); g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(vol * v, s + 0.02); g.gain.exponentialRampToValueAtTime(0.001, s + d); o.connect(g); g.connect(audioCtx.destination); o.start(s); o.stop(s + d); };
     playNote(130.81, now, 1.5, 0.15, 'sine'); playNote(523.25, now + 0.05, 0.6, 0.1, 'triangle'); playNote(659.25, now + 0.15, 0.6, 0.1, 'triangle'); playNote(783.99, now + 0.25, 0.8, 0.1, 'triangle'); playNote(1046.50, now + 0.35, 1.2, 0.15, 'triangle'); 
   } else if (type === 'error') {
     const osc = audioCtx.createOscillator(); const gain = audioCtx.createGain();
     osc.type = 'sawtooth'; osc.frequency.setValueAtTime(180, now); osc.frequency.exponentialRampToValueAtTime(100, now + 0.15);
-    gain.gain.setValueAtTime(0.1, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
+    gain.gain.setValueAtTime(0.1 * v, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
     osc.connect(gain); gain.connect(audioCtx.destination); osc.start(now); osc.stop(now + 0.2);
   } else if (type === 'empty') {
     const osc = audioCtx.createOscillator(); const gain = audioCtx.createGain();
     osc.type = 'triangle'; osc.frequency.setValueAtTime(250, now); osc.frequency.exponentialRampToValueAtTime(150, now + 0.1);
-    gain.gain.setValueAtTime(0.1, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+    gain.gain.setValueAtTime(0.1 * v, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
     osc.connect(gain); gain.connect(audioCtx.destination); osc.start(now); osc.stop(now + 0.1);
+  } else if (type === 'achievement') {
+    const playNote = (f, s, d, vol, w) => { const o = audioCtx.createOscillator(); const g = audioCtx.createGain(); o.type = w; o.frequency.setValueAtTime(f, s); g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(vol * v, s + 0.015); g.gain.exponentialRampToValueAtTime(0.001, s + d); o.connect(g); g.connect(audioCtx.destination); o.start(s); o.stop(s + d); };
+    playNote(523.25, now, 0.35, 0.11, 'triangle');
+    playNote(659.25, now + 0.09, 0.38, 0.11, 'triangle');
+    playNote(783.99, now + 0.18, 0.42, 0.12, 'triangle');
+    playNote(1046.50, now + 0.27, 0.65, 0.14, 'sine');
+  } else if (type === 'streak') {
+    const playNote = (f, s, d, vol, w) => { const o = audioCtx.createOscillator(); const g = audioCtx.createGain(); o.type = w; o.frequency.setValueAtTime(f, s); g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(vol * v, s + 0.02); g.gain.exponentialRampToValueAtTime(0.001, s + d); o.connect(g); g.connect(audioCtx.destination); o.start(s); o.stop(s + d); };
+    playNote(261.63, now, 0.5, 0.13, 'sine');
+    playNote(392.00, now + 0.1, 0.5, 0.12, 'triangle');
+    playNote(523.25, now + 0.2, 0.6, 0.13, 'triangle');
+    playNote(659.25, now + 0.32, 0.8, 0.14, 'triangle');
+    playNote(783.99, now + 0.45, 1.1, 0.15, 'sine');
   }
 }
 
 function vibrate(type) {
   if (!soundEnabled) return;
-  if (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.HapticFeedback) {
-    if (type==='success') window.Telegram.WebApp.HapticFeedback.notificationOccurred('success');
-    if (type==='error') window.Telegram.WebApp.HapticFeedback.notificationOccurred('error');
-    if (type==='click') window.Telegram.WebApp.HapticFeedback.impactOccurred('light');
-    if (type==='win') window.Telegram.WebApp.HapticFeedback.notificationOccurred('success');
-  } else if (navigator.vibrate) {
-    if (type==='success') navigator.vibrate([50,50,50]);
-    if (type==='error') navigator.vibrate(100);
-    if (type==='click') navigator.vibrate(10);
-    if (type==='win') navigator.vibrate([100,50,100,50,200]);
+
+  const tg = window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.HapticFeedback;
+  const nav = navigator.vibrate ? navigator.vibrate.bind(navigator) : null;
+
+  if (type === 'click') {
+    if (tg) tg.impactOccurred('light');
+    else if (nav) nav(10);
+    return;
+  }
+  if (type === 'success') {
+    if (tg) tg.notificationOccurred('success');
+    else if (nav) nav([45, 45, 45]);
+    return;
+  }
+  if (type === 'error') {
+    if (tg) tg.notificationOccurred('error');
+    else if (nav) nav([90, 50, 90]);
+    return;
+  }
+  if (type === 'win') {
+    if (tg) tg.notificationOccurred('success');
+    else if (nav) nav([100, 50, 100, 50, 200]);
+    return;
+  }
+  if (type === 'achievement') {
+    if (nav) {
+      nav([28, 45, 38, 45, 65, 55, 110]);
+    } else if (tg) {
+      tg.impactOccurred('light');
+      setTimeout(() => tg.impactOccurred('light'), 70);
+      setTimeout(() => tg.impactOccurred('medium'), 150);
+      setTimeout(() => tg.notificationOccurred('success'), 240);
+    }
+    return;
+  }
+  if (type === 'streak') {
+    if (nav) {
+      nav([90, 60, 110, 60, 150, 70, 220, 80, 300]);
+    } else if (tg) {
+      tg.impactOccurred('light');
+      setTimeout(() => tg.impactOccurred('medium'), 110);
+      setTimeout(() => tg.impactOccurred('medium'), 230);
+      setTimeout(() => tg.impactOccurred('heavy'), 380);
+      setTimeout(() => tg.notificationOccurred('success'), 520);
+    }
   }
 }
 
 // ============================================================================
-// БЛОК 4: УТИЛИТЫ, ДАННЫЕ И СОБЫТИЯ
+// БЛОК 4: УТИЛИТЫ, ДАННЫЕ, СОБЫТИЯ И 6 СФЕР ДИАГНОСТИКИ
 // ============================================================================
 const EVENTS = [
   { id: 'silence', text: 'Клиент внезапно замолкает и отводит взгляд в сторону.', options: [ { text: 'Сделать паузу и дать время', effect: 10 }, { text: 'Сразу задать следующий вопрос', effect: -10 }, { text: 'Мягко спросить: «О чём вы сейчас думаете?»', effect: 5 } ]},
@@ -195,9 +249,39 @@ const EVENTS = [
   { id: 'manipulation', text: 'Клиент пытается перевести внимание: «А вы сами как справляетесь с таким?»', options: [ { text: 'Мягко вернуть границы: «Давайте вернёмся к вам»', effect: 10 }, { text: 'Рассказать о себе', effect: -15 }, { text: 'Отказаться отвечать резко', effect: -5 } ]}
 ];
 
-function resetCase() { 
-  state = { step: 0, score: 0, clues: new Set(), history: [], asked: new Set(), version: null, currentStepAsked: 0, trust: 100, pendingEvent: null, usedEvents: new Set(), eventsTriggered: 0, failed: false, readyForVersion: false }; 
+const DIAGNOSIS_SPHERES = [
+  { id: 'emotions', title: 'Эмоции', icon: '💓', clues: ['boredom','anxiety','apathy','dopamine_loss','manic_obsession','safety_need','lack_of_passion','emotional_distance'] },
+  { id: 'behavior', title: 'Поведение', icon: '🔄', clues: ['avoidance','newness','routine','control','passive','isolation','performance','toxic_masculinity','rescue'] },
+  { id: 'relations', title: 'Отношения', icon: '🔗', clues: ['idealization','idealization_partial','jealousy','karpman','loss_of_self','public_image','manipulation'] },
+  { id: 'defense', title: 'Защита', icon: '🛡️', clues: ['devaluation','grandiosity','external_locus','failure_projection','devaluation_of_success','subject','lack_of_empathy'] },
+  { id: 'body', title: 'Тело / Темп.', icon: '🩺', clues: ['somatic','choleric','unbalanced','pedantic'] },
+  { id: 'motives', title: 'Мотивы', icon: '🧭', clues: ['motive_stimulus','lack_of_goal','responsibility','info_deficit','impostor_syndrome','perfectionism'] }
+];
+
+function getClueSphere(clueKey) {
+  for (const sphere of DIAGNOSIS_SPHERES) {
+    if (sphere.clues.includes(clueKey)) return sphere.id;
+  }
+  return 'motives';
 }
+
+function getCaseDiagnosisStats(caseId) {
+  const c = CASES[caseId];
+  const allCaseClues = new Set();
+  c.steps.forEach(s => s.questions.forEach(q => { if (q.clue) allCaseClues.add(q.clue); }));
+  const foundClues = (activeCaseId === caseId && state) ? state.clues : new Set();
+
+  return DIAGNOSIS_SPHERES.map(sp => {
+    const total = [...allCaseClues].filter(cl => sp.clues.includes(cl)).length;
+    const found = [...foundClues].filter(cl => sp.clues.includes(cl) && allCaseClues.has(cl)).length;
+    return { ...sp, total, found };
+  });
+}
+
+function resetCase() { 
+  state = { step: 0, score: 0, clues: new Set(), history: [], asked: new Set(), version: null, currentStepAsked: 0, trust: 100, pendingEvent: null, usedEvents: new Set(), eventsTriggered: 0, failed: false, readyForVersion: false, hintUsed: false, emptyAsked: 0 }; 
+}
+
 function getSkills() { return JSON.parse(localStorage.getItem('cabinet_skills') || '{"intellect":0,"deduction":0,"empathy":0,"attention":0}'); }
 
 function addSkill(skillName, uniqueKey) {
@@ -222,14 +306,40 @@ function resetAllProgress() {
 // ============================================================================
 // БЛОК 5: СИСТЕМА ДОСТИЖЕНИЙ
 // ============================================================================
-function checkAchievements() {
-  let unlocked = JSON.parse(localStorage.getItem('cabinet_achievements') || '[]');
-  let newUnlocked = false;
+function getAchievementMetrics() {
   const completedCases = JSON.parse(localStorage.getItem('cabinet_completed_cases') || '[]');
   const completedLectures = JSON.parse(localStorage.getItem('cabinet_completed_lectures') || '[]');
   const skills = getSkills();
+  const counters = JSON.parse(localStorage.getItem('cabinet_counters_by_date') || '{}');
+  const goalDays = Object.values(counters).filter(c => c && c.cases > 0).length;
+  const progressData = JSON.parse(localStorage.getItem('cabinet_progress') || '{}');
+  const perfectCases = Object.values(progressData).filter(p => p === 100).length;
+  const mediumCases = completedCases.filter(id => CASES[id] && CASES[id].level === 'medium').length;
   const hour = new Date().getHours();
-  
+  if (hour >= 3 && hour < 5) localStorage.setItem('cabinet_night_ach', '1');
+  const night = localStorage.getItem('cabinet_night_ach') === '1' ? 1 : 0;
+  const perfectStreak = localStorage.getItem('cabinet_perfect_streak') === '1' ? 1 : 0;
+
+  return {
+    completedCases: completedCases.length,
+    perfectCases,
+    completedLectures: completedLectures.length,
+    night,
+    perfectStreak,
+    skill_intellect: skills.intellect || 0,
+    skill_deduction: skills.deduction || 0,
+    skill_empathy: skills.empathy || 0,
+    skill_attention: skills.attention || 0,
+    goalDays,
+    mediumCases
+  };
+}
+
+function checkAchievements() {
+  let unlocked = JSON.parse(localStorage.getItem('cabinet_achievements') || '[]');
+  let newUnlocked = false;
+  const metrics = getAchievementMetrics();
+
   const addAch = (id) => {
     if (!unlocked.includes(id)) {
       unlocked.push(id);
@@ -238,18 +348,34 @@ function checkAchievements() {
     }
   };
 
-  if (completedCases.length >= 1) addAch('first_case');
-  let hasPerfect = false;
-  for (let id in CASES) {
-    const prog = JSON.parse(localStorage.getItem('cabinet_progress') || '{}');
-    if (prog[id] === 100) hasPerfect = true;
-  }
-  if (hasPerfect) addAch('all_clues');
-  if (completedLectures.length >= 5) addAch('five_lectures');
-  if (hour >= 3 && hour < 5) addAch('night_psychologist');
-  if (skills.empathy >= 10) addAch('empathy_master');
+  ACHIEVEMENTS.forEach(a => {
+    const val = metrics[a.metric] || 0;
+    const target = a.target || 1;
+    if (val >= target) addAch(a.id);
+  });
   
-  if (newUnlocked) { localStorage.setItem('cabinet_achievements', JSON.stringify(unlocked)); playSound('success'); vibrate('success'); }
+  if (newUnlocked) {
+    localStorage.setItem('cabinet_achievements', JSON.stringify(unlocked));
+    playSound('success');
+    vibrate('success');
+  }
+}
+
+function spawnAchievementConfetti(container) {
+  const colors = ['#e3ca91', '#d4b872', '#9dcf9f', '#d9ec68', '#f7e6b5', '#c2a25e'];
+  for (let i = 0; i < 18; i++) {
+    const p = document.createElement('span');
+    p.className = 'ach-particle';
+    const angle = (Math.PI * 2 * i) / 18 + (Math.random() * 0.4 - 0.2);
+    const dist = 70 + Math.random() * 110;
+    p.style.setProperty('--dx', `${Math.cos(angle) * dist}px`);
+    p.style.setProperty('--dy', `${Math.sin(angle) * dist - 20}px`);
+    p.style.setProperty('--rot', `${Math.random() * 360 - 180}deg`);
+    p.style.background = colors[i % colors.length];
+    p.style.animationDelay = `${Math.random() * 0.12}s`;
+    if (i % 3 === 0) p.style.borderRadius = '50%';
+    container.appendChild(p);
+  }
 }
 
 function showNextAchievement() {
@@ -258,27 +384,38 @@ function showNextAchievement() {
   const ach = ACHIEVEMENTS.find(a => a.id === achId);
   if (!ach) { achievementQueue.shift(); return showNextAchievement(); }
 
+  playSound('achievement');
+  vibrate('achievement');
+
   const overlay = document.createElement('div');
   overlay.className = 'achievement-overlay';
   overlay.innerHTML = `
-    <div class="ach-card ach-unlocked" style="transform: scale(1.1); transition: transform 0.3s; max-width: 320px; margin: 0 auto; box-shadow: 0 10px 30px rgba(0,0,0,0.8);">
-      <div class="stamp-done stamp-animate ach-stamp" style="font-size: 14px; padding: 4px 12px;">Получено</div>
-      <div class="ach-icon" style="font-size: 40px;">${ach.icon}</div>
-      <div class="ach-text">
-        <div class="ach-title" style="color:#2b2b2b; text-transform:uppercase; font-size: 16px;">${ach.title}</div>
-        <div class="ach-desc" style="color:#555; font-size: 13px;">${ach.desc}</div>
-      </div>
+    <div class="ach-popup-card">
+      <div class="ach-confetti-layer" id="ach-confetti-layer"></div>
+      <div class="ach-done-pill" style="margin: 0 auto 10px auto;">Получено</div>
+      <div class="ach-badge-icon" style="width: 58px; height: 58px; font-size: 28px; margin: 0 auto 12px auto;">${ach.icon}</div>
+      <div class="ach-title" style="font-size: 18px; text-align: center; margin-bottom: 6px; color: #f7e6b5;">${ach.title}</div>
+      <div class="ach-desc" style="text-align: center; margin-bottom: 16px;">${ach.desc}</div>
+      <button class="action btn-primary" style="margin: 0; text-align: center;" onclick="closeAchievementPopup()">Отлично!</button>
     </div>
-    <button class="action" style="margin-top:20px; background:#4a5a50; color:#fff; border:none; text-align:center;" onclick="closeAchievementPopup()">Отлично!</button>
   `;
   document.body.appendChild(overlay);
+
+  const layer = overlay.querySelector('#ach-confetti-layer');
+  if (layer) spawnAchievementConfetti(layer);
+
+  setTimeout(() => {
+    if (soundEnabled && navigator.vibrate) navigator.vibrate([20, 35, 45]);
+  }, 240);
 }
 
 function closeAchievementPopup() {
+  playSound('click');
+  vibrate('click');
   const overlay = document.querySelector('.achievement-overlay');
   if (overlay) overlay.remove();
   achievementQueue.shift();
-  if (achievementQueue.length > 0) { setTimeout(showNextAchievement, 300); } else { render(); }
+  if (achievementQueue.length > 0) { setTimeout(showNextAchievement, 320); } else { render(); }
 }
 
 // ============================================================================
@@ -288,21 +425,21 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById('sound-btn').innerHTML = soundEnabled ? '🔊' : '🔇'; 
   checkAchievements();
   
-  const btnCase = document.getElementById('btn-menu-case');
-  const btnStudy = document.getElementById('btn-menu-study');
-  
-  if (btnCase) {
-    btnCase.addEventListener('click', openCaseMenu);
-    btnCase.addEventListener('touchstart', function(e) { e.preventDefault(); openCaseMenu(); }, { passive: false });
-  }
-  if (btnStudy) {
-    btnStudy.addEventListener('click', openStudy);
-    btnStudy.addEventListener('touchstart', function(e) { e.preventDefault(); openStudy(); }, { passive: false });
+  const btnSettings = document.getElementById('btn-bottom-settings');
+  if (btnSettings) {
+    btnSettings.addEventListener('click', openSettings);
+    btnSettings.addEventListener('touchstart', function(e) { e.preventDefault(); openSettings(); }, { passive: false });
   }
 });
 document.addEventListener("click", () => { if (!audioCtx && soundEnabled) initAudio(); }, { once: true });
 
+function isTutorialLocked() {
+  return tutorialVisible && !tutorialCongratsCase && !(state && state.failed);
+}
+
 function render() {
+  document.querySelectorAll('.app-wrapper > .mentor-box').forEach(el => el.remove());
+
   if (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.BackButton) {
     const tg = window.Telegram.WebApp;
     if (view === 'home') {
@@ -311,10 +448,12 @@ function render() {
       tg.BackButton.show();
       tg.BackButton.offClick();
       tg.BackButton.onClick(() => {
+        if (isTutorialLocked()) return;
         if (view === 'case') { if (activeCaseId !== null) openCaseMenu(); else goHome(); }
         else if (view === 'study') goHome();
         else if (view === 'lecture') openStudy();
         else if (view === 'stats') goHome();
+        else if (view === 'settings') goHome();
         else if (view === 'achievements') openStats();
         else if (view === 'glossary') openStudy();
         else goHome();
@@ -327,12 +466,13 @@ function render() {
     else {
       backBtn.style.display = 'block';
       if (view === 'case') {
-        if (activeCaseId !== null) { backBtn.innerHTML = '← К делам'; backBtn.onclick = openCaseMenu; }
-        else { backBtn.innerHTML = '← В меню'; backBtn.onclick = goHome; }
+        if (activeCaseId !== null) { backBtn.innerHTML = '← К делам'; backBtn.onclick = () => { if (!isTutorialLocked()) openCaseMenu(); }; }
+        else { backBtn.innerHTML = '← В меню'; backBtn.onclick = () => { if (!isTutorialLocked()) goHome(); }; }
       }
       else if (view === 'study') { backBtn.innerHTML = '← В меню'; backBtn.onclick = goHome; }
       else if (view === 'lecture') { backBtn.innerHTML = '← К лекциям'; backBtn.onclick = openStudy; }
       else if (view === 'stats') { backBtn.innerHTML = '← В меню'; backBtn.onclick = goHome; }
+      else if (view === 'settings') { backBtn.innerHTML = '← В меню'; backBtn.onclick = goHome; }
       else if (view === 'achievements') { backBtn.innerHTML = '← К статистике'; backBtn.onclick = openStats; }
       else if (view === 'glossary') { backBtn.innerHTML = '← К лекциям'; backBtn.onclick = openStudy; }
       else { backBtn.innerHTML = '← В меню'; backBtn.onclick = goHome; }
@@ -351,19 +491,97 @@ function render() {
   else if (view === 'glossary') renderGlossary();
   else if (view === 'case') activeCaseId ? renderCase() : renderCaseMenu();
   else if (view === 'stats') renderStats();
+  else if (view === 'settings') renderSettings();
 
-  setTimeout(() => { if (achievementQueue.length > 0) showNextAchievement(); }, 500);
+  const wrapper = document.querySelector('.app-wrapper');
+  const mentorEl = root.querySelector('.mentor-box');
+  if (wrapper) {
+    const shouldLock = tutorialVisible && !tutorialCongratsCase && !(state && state.failed) && !!mentorEl;
+    if (mentorEl) {
+      wrapper.appendChild(mentorEl);
+      wrapper.classList.add('mentor-active');
+      wrapper.classList.toggle('tutorial-lock', shouldLock);
+    } else {
+      wrapper.classList.remove('mentor-active');
+      wrapper.classList.remove('tutorial-lock');
+    }
+  }
+
+  applyTutorialHighlight();
+
+  setTimeout(() => {
+    if (achievementQueue.length > 0) showNextAchievement();
+    applyTutorialHighlight();
+  }, 500);
 }
 
-function goHome() { playSound('click'); view = 'home'; activeCaseId = null; activeLectureId = null; resetCase(); render(); }
-function openCaseMenu() { playSound('click'); view = 'case'; activeCaseId = null; render(); }
-function openStudy() { playSound('click'); view = 'study'; activeLectureId = null; render(); }
-function openAchievements() { playSound('click'); view = 'achievements'; render(); }
-function openGlossary() { playSound('click'); view = 'glossary'; render(); }
-function setLevel(level) { playSound('click'); currentLevelFilter = level; renderCaseMenu(); }
-function setLectureLevel(level) { playSound('click'); currentLectureFilter = level; renderStudy(); }
+function goHome() { if (isTutorialLocked()) return; playSound('click'); view = 'home'; activeCaseId = null; activeLectureId = null; resetCase(); render(); }
+function openCaseMenu() { if (isTutorialLocked() && tutorialStage !== 'case_list') return; playSound('click'); view = 'case'; activeCaseId = null; render(); }
+function openStudy() { if (isTutorialLocked()) return; playSound('click'); view = 'study'; activeLectureId = null; render(); }
+function openAchievements() { if (isTutorialLocked()) return; playSound('click'); view = 'achievements'; render(); }
+function openGlossary() { if (isTutorialLocked()) return; playSound('click'); view = 'glossary'; render(); }
+function openStats() { if (isTutorialLocked()) return; playSound('click'); view = 'stats'; render(); }
+function openSettings() { if (isTutorialLocked()) return; playSound('click'); view = 'settings'; render(); }
+
+function setLevel(level) { if (isTutorialLocked()) return; playSound('click'); currentLevelFilter = level; renderCaseMenu(); }
+function setGenderFilter(g) { if (isTutorialLocked()) return; playSound('click'); currentGenderFilter = g; renderCaseMenu(); }
+function setStatusFilter(s) { if (isTutorialLocked()) return; playSound('click'); currentStatusFilter = s; renderCaseMenu(); }
+function setLectureLevel(level) { if (isTutorialLocked()) return; playSound('click'); currentLectureFilter = level; renderStudy(); }
+
+function openFilterModal(type) {
+  if (isTutorialLocked()) return;
+  playSound('click');
+  const modal = document.getElementById('filter-modal');
+  const title = document.getElementById('filter-modal-title');
+  const opts = document.getElementById('filter-modal-options');
+
+  let options = [];
+  let current = '';
+
+  if (type === 'gender') {
+    title.innerText = 'ПОЛ КЛИЕНТА';
+    current = currentGenderFilter;
+    options = [
+      { val: 'all', label: 'Любой' },
+      { val: 'female', label: 'Женщина' },
+      { val: 'male', label: 'Мужчина' }
+    ];
+  } else if (type === 'status') {
+    title.innerText = 'СОСТОЯНИЕ ДЕЛА';
+    current = currentStatusFilter;
+    options = [
+      { val: 'all', label: 'Любое' },
+      { val: 'todo', label: 'В работе' },
+      { val: 'done', label: 'Раскрыто (100%)' }
+    ];
+  }
+
+  opts.innerHTML = options.map(o => 
+    `<button class="filter-option-item ${o.val === current ? 'selected' : ''}" onclick="selectFilterOption('${type}', '${o.val}')">${o.label}</button>`
+  ).join('');
+
+  modal.style.display = 'flex';
+}
+
+function selectFilterOption(type, val) {
+  playSound('click');
+  if (type === 'gender') currentGenderFilter = val;
+  if (type === 'status') currentStatusFilter = val;
+  closeFilterModal();
+  renderCaseMenu();
+}
+
+function closeFilterModal() {
+  const modal = document.getElementById('filter-modal');
+  if (modal) modal.style.display = 'none';
+}
 
 function startCase(caseId) {
+  if (tutorialVisible && !tutorialCongratsCase && caseId !== 'opozdavshiy' && caseId !== TRIAL_CASE_ID) {
+    alert("Во время обучения доступно только дело «Опаздывающий жених». Завершите обучение или нажмите «Отказаться от обучения».");
+    return;
+  }
+
   const c = CASES[caseId];
   if (c.level === 'hard' && !localStorage.getItem('cabinet_subscription')) {
     if(confirm("Дела уровня «Сложный» доступны по подписке. Перейти к оформлению?")) { alert("Это демо-версия. Здесь могла бы быть оплата."); }
@@ -373,6 +591,7 @@ function startCase(caseId) {
 }
 
 function openLecture(lectureId) {
+  if (isTutorialLocked()) return;
   const lec = LECTURES[lectureId];
   if (lec.level === 'advanced' && !localStorage.getItem('cabinet_subscription')) {
     if(confirm("Эта лекция доступна по подписке. Перейти к оформлению?")) { alert("Это демо-версия. Здесь могла бы быть оплата."); }
@@ -380,7 +599,6 @@ function openLecture(lectureId) {
   }
   playSound('click'); activeLectureId = lectureId; view = 'lecture'; render();
 }
-function openStats() { playSound('click'); view = 'stats'; render(); }
 
 // ============================================================================
 // БЛОК 7: ЛОГИКА ИГРОВОГО ПРОЦЕССА
@@ -403,6 +621,7 @@ function ask(qid, btn) {
 
   setTimeout(() => {
     playSound('click'); state.asked.add(qid); state.score += q.score || 0; 
+    if (!q.clue) state.emptyAsked = (state.emptyAsked || 0) + 1;
     if (q.clue) { state.clues.add(q.clue); playSound('success'); } else { playSound('empty'); }
     if (q.skill) addSkill(q.skill, q.id);
     
@@ -422,7 +641,7 @@ function ask(qid, btn) {
     if (allowedTries === 0) allowedTries = 1;
     
     if (!eventTriggered && state.currentStepAsked >= allowedTries) {
-      if (state.step >= CASES[activeCaseId].steps.length) {
+      if (state.step === 2) {
         state.readyForVersion = true;
       } else {
         state.step += 1;
@@ -433,6 +652,28 @@ function ask(qid, btn) {
     render();
     if (canVoice(activeCaseId)) { setTimeout(() => { speak(q.answer, CASES[activeCaseId].gender); }, 50); }
   }, 150);
+}
+
+function useSupervision() {
+  if (isTutorialLocked()) return;
+  if (state.score < 2) {
+    alert("Недостаточно очков для консультации супервизора (нужно 2 очка).");
+    return;
+  }
+  state.score -= 2;
+  playSound('click');
+
+  const diag = getCaseDiagnosisStats(activeCaseId);
+  const incomplete = diag.filter(s => s.total > 0 && s.found < s.total);
+  let msg = "🧭 Совет супервизора: ";
+  if (incomplete.length > 0) {
+    const names = incomplete.map(s => `«${s.title}»`).join(', ');
+    msg += `обратите внимание на сферы ${names}. Там ещё остались скрытые зацепки.`;
+  } else {
+    msg += "вы собрали все доступные зацепки. Можно уверенно переходить к выбору версии!";
+  }
+  alert(msg);
+  render();
 }
 
 function goToVersion() {
@@ -459,13 +700,9 @@ function resolveEvent(index) {
   const step = CASES[activeCaseId].steps[state.step - 1];
   let allowedTries = step.questions.filter(question => question.clue !== null).length;
   if (allowedTries === 0) allowedTries = 1;
-  
   if (state.currentStepAsked >= allowedTries) { 
-    if (state.step >= CASES[activeCaseId].steps.length) {
-      state.readyForVersion = true; 
-    } else {
-      state.step += 1; 
-    }
+    if (state.step === 2) state.readyForVersion = true;
+    else state.step += 1;
     state.currentStepAsked = 0; 
   }
   render();
@@ -490,6 +727,10 @@ function chooseVersion(id) {
     else if (missing === 1) finalPercent = 80;
     else if (missing === 2) finalPercent = 50;
     else finalPercent = 30;
+
+    if (missing === 0 && (state.emptyAsked || 0) === 0) {
+      localStorage.setItem('cabinet_perfect_streak', '1');
+    }
   }
 
   let progressData = JSON.parse(localStorage.getItem('cabinet_progress') || '{}');
@@ -524,34 +765,181 @@ function completeLecture(id) {
   }
 }
 
+// --- Серия / «День в ударе» ---
+function pluralStreakDays(n) {
+  const m10 = n % 10, m100 = n % 100;
+  if (m10 === 1 && m100 !== 11) return 'день';
+  if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return 'дня';
+  return 'дней';
+}
+
+function getWeekStripForStreak() {
+  const dates = new Set(JSON.parse(localStorage.getItem('cabinet_streak_dates') || '[]'));
+  const dayNames = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
+  const today = new Date();
+  const result = [];
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(today);
+    d.setDate(today.getDate() + i);
+    const str = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    result.push({
+      label: dayNames[d.getDay()],
+      dateStr: str,
+      isToday: i === 0,
+      completed: dates.has(str)
+    });
+  }
+  return result;
+}
+
+function registerStreakVisit() {
+  let dates = JSON.parse(localStorage.getItem('cabinet_streak_dates') || '[]');
+  const today = getTodayString();
+  if (!dates.includes(today)) {
+    dates.push(today);
+    localStorage.setItem('cabinet_streak_dates', JSON.stringify(dates));
+  }
+  const set = new Set(dates);
+  let streak = 0;
+  let d = new Date();
+  while (set.has(`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`)) {
+    streak++;
+    d.setDate(d.getDate() - 1);
+  }
+  return { streak, week: getWeekStripForStreak() };
+}
+
+function showStreakModal(streak, week, onClose) {
+  const old = document.querySelector('.streak-overlay');
+  if (old) old.remove();
+
+  const overlay = document.createElement('div');
+  overlay.className = 'streak-overlay';
+
+  const daysHtml = week.map(day => `
+    <div class="streak-day ${day.isToday ? 'is-today' : ''} ${day.completed ? 'done' : ''}">
+      <div class="streak-day-label">${day.label}</div>
+      <div class="streak-day-circle">${day.completed ? '✓' : ''}</div>
+    </div>
+  `).join('');
+
+  overlay.innerHTML = `
+    <div class="streak-card">
+      <div class="streak-bubble">Так зарождается ударный режим! Завершайте приёмы каждый день, чтобы поддерживать пламя практики.</div>
+
+      <div class="streak-flame-wrap">
+        <div class="streak-flame-glow"></div>
+        <svg class="streak-flame-svg" viewBox="0 0 100 120" fill="none">
+          <defs>
+            <linearGradient id="flameOuter" x1="50" y1="0" x2="50" y2="120" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#f7e6b5"/>
+              <stop offset="45%" stop-color="#e3ca91"/>
+              <stop offset="100%" stop-color="#c48a3a"/>
+            </linearGradient>
+            <linearGradient id="flameInner" x1="50" y1="35" x2="50" y2="115" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#fff6d6"/>
+              <stop offset="100%" stop-color="#d9ec68"/>
+            </linearGradient>
+          </defs>
+          <path d="M52 6C56 28 76 38 74 68C72 92 58 112 50 114C42 112 28 92 26 68C24 46 40 36 44 18C46 10 50 6 52 6Z" fill="url(#flameOuter)"/>
+          <path d="M50 44C53 56 63 62 61 79C60 93 54 104 50 106C46 104 40 93 39 79C38 66 46 60 48 50C49 46 49 44 50 44Z" fill="url(#flameInner)" opacity="0.95"/>
+        </svg>
+      </div>
+
+      <div class="streak-number">${streak}</div>
+      <div class="streak-subtitle">${pluralStreakDays(streak)} в ударе</div>
+
+      <div class="streak-week">${daysHtml}</div>
+
+      <button class="streak-btn" id="streak-continue-btn">Завтра в то же время?</button>
+    </div>
+  `;
+
+  document.body.appendChild(overlay);
+
+  playSound('streak');
+  vibrate('streak');
+
+  setTimeout(() => { vibrate('win'); }, 650);
+
+  const btn = overlay.querySelector('#streak-continue-btn');
+  btn.addEventListener('click', () => {
+    playSound('click');
+    vibrate('click');
+    overlay.remove();
+    if (typeof onClose === 'function') onClose();
+  });
+}
+
 function finishCase() {
   playSound('click');
-  lastWonCaseId = activeCaseId; 
-  checkAchievements(); 
-  openCaseMenu(); 
+  lastWonCaseId = activeCaseId;
+  const finishedId = activeCaseId;
+
+  checkAchievements();
+
+  if (tutorialVisible && (finishedId === 'opozdavshiy' || finishedId === TRIAL_CASE_ID)) {
+    tutorialCongratsCase = finishedId;
+    tutorialStage = 'done';
+    localStorage.setItem('cabinet_tutorial_stage', 'done');
+  }
+
+  const streakInfo = registerStreakVisit();
+
+  showStreakModal(streakInfo.streak, streakInfo.week, () => {
+    openCaseMenu();
+  });
+}
+
+function disableTutorial() {
+  tutorialVisible = false;
+  tutorialCongratsCase = null;
+  localStorage.setItem('cabinet_tutorial_done', '1');
+  const wrapper = document.querySelector('.app-wrapper');
+  if (wrapper) {
+    wrapper.classList.remove('tutorial-lock');
+    wrapper.classList.remove('mentor-active');
+  }
+  document.querySelectorAll('.app-wrapper > .mentor-box').forEach(el => el.remove());
+  render();
+}
+
+function enableTutorial() {
+  tutorialVisible = true;
+  tutorialStage = 'study';
+  tutorialCongratsCase = null;
+  localStorage.removeItem('cabinet_tutorial_done');
+  localStorage.setItem('cabinet_tutorial_stage', 'study');
+  alert("Обучение с наставником включено!");
+  render();
+}
+
+function finishTutorialCongrats() {
+  tutorialCongratsCase = null;
+  tutorialVisible = false;
+  localStorage.setItem('cabinet_tutorial_done', '1');
+  render();
+}
+
+function updateMusicVolumeFromSlider(val) {
+  bgMusicVolume = parseFloat(val);
+  localStorage.setItem('cabinet_music_vol', bgMusicVolume);
+  updateMusicVolume();
+  const label = document.getElementById('music-vol-val');
+  if (label) label.innerText = Math.round(bgMusicVolume * 100) + '%';
+}
+
+function updateSfxVolumeFromSlider(val) {
+  sfxVolume = parseFloat(val);
+  localStorage.setItem('cabinet_sfx_vol', sfxVolume);
+  playSound('click');
+  const label = document.getElementById('sfx-vol-val');
+  if (label) label.innerText = Math.round(sfxVolume * 100) + '%';
 }
 
 // ============================================================================
 // БЛОК 8: ФУНКЦИИ ОТРИСОВКИ ИНТЕРФЕЙСА (UI)
 // ============================================================================
-
-function buildHistoryHtml() {
-  return state.history.map((h, i) => {
-    let voiceHtml = '';
-    if (i === state.history.length - 1 && !canVoice(activeCaseId)) {
-      voiceHtml = `<button class="voice-lock" onclick="startCase('${TRIAL_CASE_ID}')">🔊 Озвучка — в подписке. Попробовать бесплатно в деле «Любовь-маньяк»</button>`;
-    }
-
-    return `
-    <div class="card" style="margin-bottom: 8px; background: rgba(20,26,22,0.6); border-left: 2px solid #5a6a5e;">
-      <div style="font-size: 11px; color: #8a9a8e; margin-bottom: 4px;">Вы спросили: ${h.q}</div>
-      <div class="client" onclick="speakHistory(${i})" style="cursor: pointer;" title="Нажмите, чтобы прослушать">${h.a}</div>
-      ${h.clue ? `<div class="meta" style="margin-top: 8px; font-size: 12px; color: #a8b5a5;"><span style="color: #9dcf9f; font-weight: bold;">Зацепка: ${CLUE_LABELS[h.clue] || h.clue}</span></div>` : `<div class="meta" style="margin-top: 8px; font-size: 12px; color: #a8b5a5;"><span>Пустой вопрос — зацепки нет</span></div>`}
-      ${voiceHtml}
-    </div>
-  `}).join('');
-}
-
 function renderHome() {
   const completed = JSON.parse(localStorage.getItem('cabinet_completed_cases') || '[]');
   const skills = getSkills();
@@ -573,58 +961,143 @@ function renderHome() {
   const todayStr = getTodayString();
   const todayCases = counters[todayStr] ? counters[todayStr].cases : 0;
   const goalCompleted = todayCases > 0;
+  const maxSkill = 10;
 
   root.innerHTML = `
-    <div class="card" style="margin-top: 10px;">
-      <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 12px;">
-        <div style="width: 40px; height: 40px; border-radius: 50%; background: #5a6a5e; display: flex; align-items: center; justify-content: center; font-size: 20px;">🎓</div>
-        <div><div style="font-size: 11px; color: #a8b5a5; text-transform: uppercase;">Ваш статус</div><div style="font-size: 16px; color: #e8ebd9; font-weight: bold;">${status}</div></div>
-        <div style="margin-left: auto; text-align: right;"><div style="font-size: 10px; color: #a8b5a5;">Лучший навык</div><div style="font-size: 12px; color: #9dcf9f;">${topSkill} (${maxVal})</div></div>
+    <div class="menu-grid" style="margin-bottom: 14px;">
+      <div class="menu-card" id="btn-menu-case">
+        <strong>Приём</strong><span>Выбрать дело</span>
       </div>
-      <div style="font-size: 10px; color: #a8b5a5; display: flex; justify-content: space-between; margin-bottom: 4px;"><span>Прогресс</span><span>${nextLevelText}</span></div>
-      <div style="width: 100%; height: 6px; background: rgba(255,255,255,.1); border-radius: 3px; overflow: hidden;"><div style="height: 100%; background: #d4b872; width: ${Math.min(progressToNext, 100)}%; transition: width 0.3s;"></div></div>
+      <div class="menu-card" id="btn-menu-study">
+        <strong>Изучаю</strong><span>Лекции и теория</span>
+      </div>
     </div>
-    <div class="card" style="margin-top: 10px; display: flex; justify-content: space-between; align-items: center; background: ${goalCompleted ? 'rgba(40,60,45,0.9)' : 'rgba(26,34,28,.85)'};">
-      <div><div style="font-size: 11px; color: #a8b5a5; text-transform: uppercase; margin-bottom: 4px;">Цель на сегодня</div><div style="font-size: 13px; color: #e8ebd9;">Провести 1 приём</div></div>
-      <div style="width: 30px; height: 30px; border-radius: 50%; background: ${goalCompleted ? '#9dcf9f' : 'transparent'}; border: 2px solid ${goalCompleted ? '#9dcf9f' : '#5a6a5e'}; display: flex; align-items: center; justify-content: center; font-size: 16px; color: #0b0d10;">${goalCompleted ? '✓' : ''}</div>
+
+    <div class="card">
+      <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 12px;">
+        <div style="width: 42px; height: 42px; border-radius: 50%; background: radial-gradient(circle at 30% 30%, #3c4a3f, #1f2822); border: 1.5px solid #d4b872; display: flex; align-items: center; justify-content: center; font-size: 20px; box-shadow: 0 0 0 3px rgba(212,184,114,0.08);">🎓</div>
+        <div><div style="font-size: 10px; color: #b7a889; text-transform: uppercase; letter-spacing: 0.7px; font-family: 'Inter', Arial, sans-serif;">Ваш статус</div><div style="font-size: 17px; color: #f5efe4; font-weight: 600; font-family: 'Playfair Display', Georgia, serif;">${status}</div></div>
+        <div style="margin-left: auto; text-align: right;"><div style="font-size: 10px; color: #b7a889; font-family: 'Inter', Arial, sans-serif;">Лучший навык</div><div style="font-size: 12px; color: #9fdca9; font-family: 'Inter', Arial, sans-serif; font-weight: 600;">${topSkill} (${maxVal})</div></div>
+      </div>
+      <div style="font-size: 10px; color: #a8b5a5; display: flex; justify-content: space-between; margin-bottom: 5px; font-family: 'Inter', Arial, sans-serif;"><span>Прогресс</span><span>${nextLevelText}</span></div>
+      <div style="width: 100%; height: 6px; background: rgba(255,255,255,.08); border-radius: 4px; overflow: hidden;"><div style="height: 100%; background: linear-gradient(90deg, #c2a25e, #e3ca91); width: ${Math.min(progressToNext, 100)}%; transition: width 0.3s;"></div></div>
     </div>
-    <div class="card" style="margin-top: 10px; border-left: 3px solid #9dcf9f;">
-      <div style="font-size: 10px; color: #a8b5a5; text-transform: uppercase; margin-bottom: 4px;">Термин дня</div>
-      <div style="font-size: 15px; color: #e8ebd9; font-weight: bold; margin-bottom: 6px;">${term.term}</div>
-      <div style="font-size: 12px; color: #d0dac9; line-height: 1.5;">${term.def}</div>
+
+    <div class="card" style="display: flex; justify-content: space-between; align-items: center; background: ${goalCompleted ? 'rgba(35,54,40,0.88)' : 'rgba(24,30,26,.86)'}; border-color: ${goalCompleted ? 'rgba(143,201,154,0.45)' : 'rgba(212,184,114,0.16)'};">
+      <div><div style="font-size: 10px; color: #b7a889; text-transform: uppercase; margin-bottom: 3px; font-family: 'Inter', Arial, sans-serif;">Цель на сегодня</div><div style="font-size: 13.5px; color: #f0ece2;">Провести 1 приём</div></div>
+      <div style="width: 30px; height: 30px; border-radius: 50%; background: ${goalCompleted ? '#9dcf9f' : 'transparent'}; border: 2px solid ${goalCompleted ? '#9dcf9f' : 'rgba(212,184,114,0.35)'}; display: flex; align-items: center; justify-content: center; font-size: 16px; color: #0b0d10;">${goalCompleted ? '✓' : ''}</div>
     </div>
-    <div class="card" style="margin-top: 10px; border-left: 3px solid #d4b872;">
-      <div style="font-size: 10px; color: #a8b5a5; text-transform: uppercase; margin-bottom: 4px;">Совет дня</div>
-      <div style="font-size: 12px; color: #d0dac9; line-height: 1.5; font-style: italic;">«${tip}»</div>
+
+    <div class="card" style="border-left: 3px solid #9fdca9;">
+      <div style="font-size: 10px; color: #b7a889; text-transform: uppercase; margin-bottom: 4px; font-family: 'Inter', Arial, sans-serif;">Термин дня</div>
+      <div style="font-size: 16px; color: #f5efe4; font-weight: 600; margin-bottom: 5px; font-family: 'Playfair Display', Georgia, serif;">${term.term}</div>
+      <div style="font-size: 13px; color: #d6d1c5; line-height: 1.55;">${term.def}</div>
     </div>
+
+    <div class="card" style="border-left: 3px solid #d4b872;">
+      <div style="font-size: 10px; color: #b7a889; text-transform: uppercase; margin-bottom: 4px; font-family: 'Inter', Arial, sans-serif;">Совет дня</div>
+      <div style="font-size: 13px; color: #d6d1c5; line-height: 1.55; font-style: italic;">«${tip}»</div>
+    </div>
+
+    <div class="card">
+      <div style="font-size: 10px; color: #b7a889; text-transform: uppercase; margin-bottom: 10px; font-family: 'Inter', Arial, sans-serif; letter-spacing: 0.8px;">Навыки</div>
+      <div class="skill-row"><div class="skill-name">Интеллект</div><div class="skill-bar-bg"><div class="skill-bar-fill" style="width: ${Math.min((skills.intellect/maxSkill)*100,100)}%"></div></div><div class="skill-value">${skills.intellect}</div></div>
+      <div class="skill-row"><div class="skill-name">Дедукция</div><div class="skill-bar-bg"><div class="skill-bar-fill" style="width: ${Math.min((skills.deduction/maxSkill)*100,100)}%"></div></div><div class="skill-value">${skills.deduction}</div></div>
+      <div class="skill-row"><div class="skill-name">Эмпатия</div><div class="skill-bar-bg"><div class="skill-bar-fill" style="width: ${Math.min((skills.empathy/maxSkill)*100,100)}%"></div></div><div class="skill-value">${skills.empathy}</div></div>
+      <div class="skill-row"><div class="skill-name">Внимание</div><div class="skill-bar-bg"><div class="skill-bar-fill" style="width: ${Math.min((skills.attention/maxSkill)*100,100)}%"></div></div><div class="skill-value">${skills.attention}</div></div>
+    </div>
+
+    ${getMentorHtml()}
   `;
+
+  const btnCase = document.getElementById('btn-menu-case');
+  const btnStudy = document.getElementById('btn-menu-study');
+  if (btnCase) {
+    btnCase.addEventListener('click', openCaseMenu);
+    btnCase.addEventListener('touchstart', function(e) { e.preventDefault(); openCaseMenu(); }, { passive: false });
+  }
+  if (btnStudy) {
+    btnStudy.addEventListener('click', openStudy);
+    btnStudy.addEventListener('touchstart', function(e) { e.preventDefault(); openStudy(); }, { passive: false });
+  }
 }
 
 function renderCaseMenu() {
   const progressData = JSON.parse(localStorage.getItem('cabinet_progress') || '{}');
-  const filteredCases = Object.keys(CASES).filter(id => CASES[id].level === currentLevelFilter);
+
+  let filteredCases = Object.keys(CASES).filter(id => {
+    const c = CASES[id];
+    if (c.level !== currentLevelFilter) return false;
+    if (currentGenderFilter !== 'all' && c.gender !== currentGenderFilter) return false;
+    const p = progressData[id] || 0;
+    if (currentStatusFilter === 'done' && p < 100) return false;
+    if (currentStatusFilter === 'todo' && p === 100) return false;
+    return true;
+  });
+
+  const genderLabels = { all: 'ЛЮБОЙ', female: 'ЖЕНЩИНА', male: 'МУЖЧИНА' };
+  const statusLabels = { all: 'ЛЮБОЕ', todo: 'В РАБОТЕ', done: 'РАСКРЫТО' };
+
   const tabsHtml = `
-    <div style="display: flex; gap: 6px; margin-bottom: 16px;">
-      <button class="action" style="flex:1; margin:0; padding: 10px 5px; font-size: 12px; text-align: center; background: ${currentLevelFilter === 'easy' ? 'rgba(80,100,80,0.9)' : 'rgba(26,34,28,.85)'};" onclick="setLevel('easy')">Новичок</button>
-      <button class="action" style="flex:1; margin:0; padding: 10px 5px; font-size: 12px; text-align: center; background: ${currentLevelFilter === 'medium' ? 'rgba(80,100,80,0.9)' : 'rgba(26,34,28,.85)'};" onclick="setLevel('medium')">Средний</button>
-      <button class="action" style="flex:1; margin:0; padding: 10px 5px; font-size: 12px; text-align: center; background: ${currentLevelFilter === 'hard' ? 'rgba(80,100,80,0.9)' : 'rgba(26,34,28,.85)'};" onclick="setLevel('hard')">Сложный 🔒</button>
+    <div style="display: flex; gap: 6px; margin-bottom: 10px;">
+      <button class="action" style="flex:1; margin:0; padding: 10px 5px; font-size: 12px; text-align: center; ${currentLevelFilter === 'easy' ? 'background: rgba(143,201,154,0.22); border-color:#9dcf9f; color:#eaf5eb; font-weight:600;' : ''}" onclick="setLevel('easy')">Новичок</button>
+      <button class="action" style="flex:1; margin:0; padding: 10px 5px; font-size: 12px; text-align: center; ${currentLevelFilter === 'medium' ? 'background: rgba(212,184,114,0.22); border-color:#d4b872; color:#f6ead0; font-weight:600;' : ''}" onclick="setLevel('medium')">Средний</button>
+      <button class="action" style="flex:1; margin:0; padding: 10px 5px; font-size: 12px; text-align: center; ${currentLevelFilter === 'hard' ? 'background: rgba(192,57,43,0.22); border-color:#c85a4e; color:#f9dcd8; font-weight:600;' : ''}" onclick="setLevel('hard')">Сложный 🔒</button>
     </div>`;
+
+  const filtersHtml = `
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px;">
+      <button class="filter-dropdown-btn" onclick="openFilterModal('gender')">
+        <span>ПОЛ: ${genderLabels[currentGenderFilter] || 'ЛЮБОЙ'}</span><span class="arrow">▼</span>
+      </button>
+      <button class="filter-dropdown-btn" onclick="openFilterModal('status')">
+        <span>СТАТУС: ${statusLabels[currentStatusFilter] || 'ЛЮБОЕ'}</span><span class="arrow">▼</span>
+      </button>
+    </div>
+    <div style="text-align:center; font-size:11px; color:#b7a889; margin-bottom:10px; font-family:'Inter',Arial,sans-serif; letter-spacing:0.5px;">НАЙДЕНО ДЕЛ: <b style="color:#f5efe4;">${filteredCases.length}</b></div>
+  `;
+
   const casesHtml = filteredCases.map(id => {
     const c = CASES[id];
     let displayPercent = progressData[id] || 0;
     const isJustWon = id === lastWonCaseId;
     const showStamp = displayPercent === 100 || isJustWon;
     let stampHtml = ''; let cardClass = "case-card";
-    
+
     if (showStamp) {
         let stampClass = "stamp-done";
         if (isJustWon) { cardClass += " card-animate"; stampClass += " stamp-animate"; setTimeout(() => { playSound('win'); vibrate('win'); }, 100); lastWonCaseId = null; }
         stampHtml = `<div class="${stampClass}">Выполнено</div>`;
     }
-    
-    return `<div class="${cardClass}" onclick="startCase('${id}')" style="cursor: pointer;">${stampHtml}<div class="case-card-img" style="background-image: url('${c.image}');"></div><div class="case-card-content"><div class="case-card-title">${c.title}</div><div class="case-card-info">Клиент: ${c.clientName}</div><div class="case-progress-wrap"><div class="case-progress-text"><span>ПРОГРЕСС</span><span>${displayPercent}%</span></div><div class="case-progress-bar"><div class="case-progress-fill" style="width: ${displayPercent}%;"></div></div></div></div></div>`;
+
+    let voiceBadge = '';
+    if (id === TRIAL_CASE_ID && !hasSubscription) {
+      voiceBadge = `<div style="position:absolute; top:8px; left:8px; background:rgba(212,184,114,0.95); color:#1b160b; padding:3px 7px; border-radius:5px; font-size:9px; font-weight:800; letter-spacing:0.3px; text-transform:uppercase; font-family:'Inter',Arial,sans-serif; box-shadow:0 2px 6px rgba(0,0,0,0.35); z-index:2;">🔊 Пробная озвучка</div>`;
+    }
+
+    const isBlocked = tutorialVisible && !tutorialCongratsCase && id !== 'opozdavshiy' && id !== TRIAL_CASE_ID;
+    let lockBadge = '';
+    if (isBlocked) {
+      lockBadge = `<div style="position:absolute; top:8px; left:8px; background:rgba(0,0,0,0.75); color:#f0e0b0; padding:3px 7px; border-radius:5px; font-size:9px; font-weight:700; text-transform:uppercase; font-family:'Inter',Arial,sans-serif; box-shadow:0 2px 6px rgba(0,0,0,0.35); z-index:3;">🔒 Обучение</div>`;
+    }
+
+    return `<div id="case-card-${id}" class="${cardClass}" onclick="startCase('${id}')" style="cursor: pointer;">
+      ${stampHtml}
+      ${voiceBadge}
+      ${lockBadge}
+      <div class="case-card-img" style="background-image: url('${c.image}');"></div>
+      <div class="case-card-content">
+        <div class="case-card-title">${c.title}</div>
+        <div class="case-card-info">Клиент: ${c.clientName}</div>
+        <div class="case-progress-wrap">
+          <div class="case-progress-text"><span>ПРОГРЕСС</span><span>${displayPercent}%</span></div>
+          <div class="case-progress-bar"><div class="case-progress-fill" style="width: ${displayPercent}%;"></div></div>
+        </div>
+      </div>
+    </div>`;
   }).join('');
-  root.innerHTML = `${tabsHtml}<div>${casesHtml || '<div class="card" style="text-align:center;">Пока нет дел этого уровня</div>'}</div>`;
+
+  root.innerHTML = `${tabsHtml}${filtersHtml}<div>${casesHtml || '<div class="card" style="text-align:center;">По вашему фильтру дел нет</div>'}</div>${getMentorHtml()}`;
 }
 
 function renderStudy() { 
@@ -632,8 +1105,8 @@ function renderStudy() {
   const filteredLectures = Object.keys(LECTURES).filter(id => LECTURES[id].level === currentLectureFilter);
   const tabsHtml = `
     <div style="display: flex; gap: 6px; margin-bottom: 16px;">
-      <button class="action" style="flex:1; margin:0; padding: 10px 5px; font-size: 12px; text-align: center; background: ${currentLectureFilter === 'base' ? 'rgba(80,100,80,0.9)' : 'rgba(26,34,28,.85)'};" onclick="setLectureLevel('base')">Основы</button>
-      <button class="action" style="flex:1; margin:0; padding: 10px 5px; font-size: 12px; text-align: center; background: ${currentLectureFilter === 'advanced' ? 'rgba(80,100,80,0.9)' : 'rgba(26,34,28,.85)'};" onclick="setLectureLevel('advanced')">Практика 🔒</button>
+      <button class="action" style="flex:1; margin:0; padding: 10px 5px; font-size: 12px; text-align: center; ${currentLectureFilter === 'base' ? 'background: rgba(143,201,154,0.22); border-color:#9dcf9f; color:#eaf5eb; font-weight:600;' : ''}" onclick="setLectureLevel('base')">Основы</button>
+      <button class="action" style="flex:1; margin:0; padding: 10px 5px; font-size: 12px; text-align: center; ${currentLectureFilter === 'advanced' ? 'background: rgba(212,184,114,0.22); border-color:#d4b872; color:#f6ead0; font-weight:600;' : ''}" onclick="setLectureLevel('advanced')">Практика 🔒</button>
     </div>`;
   const lecturesHtml = filteredLectures.map(id => {
     const lec = LECTURES[id];
@@ -650,13 +1123,13 @@ function renderStudy() {
   }).join('');
   
   const glossaryBtn = `
-    <button class="action" onclick="openGlossary()" style="text-align:center; margin-top:0; margin-bottom:16px; background:rgba(212,184,114,0.2); border-color:#d4b872;">
+    <button class="action" onclick="openGlossary()" style="text-align:center; margin-top:0; margin-bottom:16px; background:rgba(212,184,114,0.14); border-color:#d4b872; color:#f0dfb8;">
       📖 Открыть глоссарий
     </button>`;
   
   root.innerHTML = `
     <div class="card">
-      <h2 style="font-size:16px;color:#e8ebd9;margin:0 0 10px;">Библиотека</h2>
+      <h2 style="font-size:17px;color:#f3ede2;margin:0 0 12px 0;">Библиотека</h2>
       ${tabsHtml}
       ${glossaryBtn}
       <div>${lecturesHtml}</div>
@@ -677,30 +1150,65 @@ function renderLecture() {
   const lec = LECTURES[activeLectureId];
   const completedLectures = JSON.parse(localStorage.getItem('cabinet_completed_lectures') || '[]');
   const isDone = completedLectures.includes(activeLectureId);
-  let btnHtml = isDone ? `<div style="text-align:center; color:#9dcf9f; font-size:14px; margin-top:20px;">Вы уже изучили эту лекцию ✓</div>` : `<button class="action" onclick="completeLecture('${activeLectureId}')" style="margin-top:24px; text-align:center; background:rgba(80,100,80,0.9); border-color:#9dcf9f;">Завершить изучение</button>`;
-  
+  let btnHtml = isDone ? `<div style="text-align:center; color:#9fdca9; font-size:14px; margin-top:20px;">Вы уже изучили эту лекцию ✓</div>` : `<button class="action btn-primary" onclick="completeLecture('${activeLectureId}')" style="margin-top:20px;">Завершить изучение</button>`;
   const highlightedContent = highlightTerms(lec.content);
-  
-  root.innerHTML = `<div class="card"><div style="width:100%; height:180px; background-image:url('${lec.image}'); background-size:cover; background-position:center; border-radius:8px; margin-bottom:16px; border:2px solid rgba(160,180,160,.2);"></div><h2 style="font-size:18px; color:#e8ebd9; margin:0 0 16px 0;">${lec.title}</h2><div class="lecture-content">${highlightedContent}</div>${btnHtml}</div>`;
+  root.innerHTML = `<div class="card"><div style="width:100%; height:180px; background-image:url('${lec.image}'); background-size:cover; background-position:center; border-radius:10px; margin-bottom:16px; border:1px solid rgba(212,184,114,.25);"></div><h2 style="font-size:19px; color:#f5efe4; margin:0 0 16px 0;">${lec.title}</h2><div class="lecture-content">${highlightedContent}</div>${btnHtml}</div>`;
 }
 
 function renderAchievements() {
   const unlocked = JSON.parse(localStorage.getItem('cabinet_achievements') || '[]');
+  const metrics = getAchievementMetrics();
+  const total = ACHIEVEMENTS.length;
+  const unlockedCount = ACHIEVEMENTS.filter(a => (metrics[a.metric] || 0) >= (a.target || 1) || unlocked.includes(a.id)).length;
+  const totalPercent = Math.round((unlockedCount / total) * 100);
+
   const html = ACHIEVEMENTS.map(a => {
-    const isUnlocked = unlocked.includes(a.id);
-    const cardClass = isUnlocked ? 'ach-card ach-unlocked' : 'ach-card ach-locked';
-    const iconClass = isUnlocked ? 'ach-icon' : 'ach-icon ach-icon-locked';
-    const stampHtml = isUnlocked ? `<div class="stamp-done stamp-animate ach-stamp">Получено</div>` : '';
-    const titleStyle = isUnlocked ? 'color:#2b2b2b; text-transform:uppercase;' : '';
-    const descStyle = isUnlocked ? 'color:#555;' : 'color:#889;';
-    return `<div class="${cardClass}">${stampHtml}<div class="${iconClass}">${a.icon}</div><div class="ach-text"><div class="ach-title" style="${titleStyle}">${a.title}</div><div class="ach-desc" style="${descStyle}">${a.desc}</div></div></div>`;
+    const target = a.target || 1;
+    const current = Math.min(metrics[a.metric] || 0, target);
+    const isUnlocked = current >= target || unlocked.includes(a.id);
+    const percent = Math.round((Math.min(current, target) / target) * 100);
+
+    return `
+      <div class="ach-card ${isUnlocked ? 'ach-unlocked' : 'ach-locked'}">
+        <div class="ach-top">
+          <div class="ach-badge-icon">${a.icon}</div>
+          <div class="ach-info">
+            <div class="ach-title">${a.title}</div>
+            <div class="ach-desc">${a.desc}</div>
+          </div>
+          ${isUnlocked ? `<div class="ach-done-pill">Получено</div>` : ''}
+        </div>
+        <div class="ach-progress-wrap">
+          <div class="ach-progress-text">
+            <span>ПРОГРЕСС</span>
+            <span>${current} / ${target}</span>
+          </div>
+          <div class="ach-progress-bar">
+            <div class="ach-progress-fill ${isUnlocked ? 'done' : ''}" style="width: ${percent}%;"></div>
+          </div>
+        </div>
+      </div>
+    `;
   }).join('');
-  root.innerHTML = `<div class="card"><h2 style="font-size:16px;color:#e8ebd9;margin:0 0 16px;">📁 Достижения</h2><div style="display:flex; flex-direction:column; gap:4px;">${html}</div></div>`;
+
+  root.innerHTML = `
+    <div class="card" style="border-left: 3px solid #d4b872;">
+      <div style="font-size:10px; color:#b7a889; text-transform:uppercase; letter-spacing:0.7px; font-family:'Inter',Arial,sans-serif;">Коллекция наград</div>
+      <div style="display:flex; align-items:center; justify-content:space-between; margin:5px 0 8px 0;">
+        <div style="font-size:17px; color:#f5efe4; font-weight:600; font-family:'Playfair Display',Georgia,serif;">📁 Достижения</div>
+        <div style="font-size:13px; color:#e2c78e; font-weight:700; font-family:'Inter',Arial,sans-serif;">${unlockedCount} / ${total}</div>
+      </div>
+      <div class="ach-progress-bar" style="height:7px;">
+        <div class="ach-progress-fill done" style="width: ${totalPercent}%;"></div>
+      </div>
+    </div>
+    <div class="ach-list">${html}</div>
+  `;
 }
 
 function renderGlossary() {
   const html = Object.keys(GLOSSARY).map(term => `<div class="glossary-item"><div class="glossary-term">${term}</div><div class="glossary-def">${GLOSSARY[term]}</div></div>`).join('');
-  root.innerHTML = `<div class="card"><h2 style="font-size:16px;color:#e8ebd9;margin:0 0 10px;">Глоссарий</h2>${html}</div>`;
+  root.innerHTML = `<div class="card"><h2 style="font-size:17px;color:#f3ede2;margin:0 0 12px;">Глоссарий</h2>${html}</div>`;
 }
 
 function showTooltip(term) {
@@ -720,21 +1228,331 @@ function buildChartHtml(data) {
 }
 
 function renderStats() {
-  const visits = JSON.parse(localStorage.getItem('cabinet_visits') || '[]'); const days = ['Пн','Вт','Ср','Чт','Пт','Сб','Вс']; const skills = getSkills(); const counters = JSON.parse(localStorage.getItem('cabinet_counters_by_date') || '{}'); const maxSkill = 10;
+  const visits = JSON.parse(localStorage.getItem('cabinet_visits') || '[]'); const days = ['Пн','Вт','Ср','Чт','Пт','Сб','Вс']; const counters = JSON.parse(localStorage.getItem('cabinet_counters_by_date') || '{}');
+  const completedCases = JSON.parse(localStorage.getItem('cabinet_completed_cases') || '[]');
+  const allPerfect = Object.values(JSON.parse(localStorage.getItem('cabinet_progress') || '{}')).filter(p => p === 100).length;
+
   const daysHtml = days.map((day, i) => `<div class="chart-col"><div class="chart-square ${visits.includes(i) ? 'active' : ''}"></div><div class="chart-label">${day}</div></div>`).join('');
-  const skillsHtml = `<div class="skill-row"><div class="skill-name">Интеллект</div><div class="skill-bar-bg"><div class="skill-bar-fill" style="width: ${Math.min((skills.intellect/maxSkill)*100,100)}%"></div></div><div class="skill-value">${skills.intellect}</div></div><div class="skill-row"><div class="skill-name">Дедукция</div><div class="skill-bar-bg"><div class="skill-bar-fill" style="width: ${Math.min((skills.deduction/maxSkill)*100,100)}%"></div></div><div class="skill-value">${skills.deduction}</div></div><div class="skill-row"><div class="skill-name">Эмпатия</div><div class="skill-bar-bg"><div class="skill-bar-fill" style="width: ${Math.min((skills.empathy/maxSkill)*100,100)}%"></div></div><div class="skill-value">${skills.empathy}</div></div><div class="skill-row"><div class="skill-name">Внимание</div><div class="skill-bar-bg"><div class="skill-bar-fill" style="width: ${Math.min((skills.attention/maxSkill)*100,100)}%"></div></div><div class="skill-value">${skills.attention}</div></div>`;
   const chartHtml = buildChartHtml(counters);
   const legendHtml = `<div class="chart-legend"><span><div class="legend-color cases"></div> Приёмы</span><span><div class="legend-color study"></div> Лекции</span></div>`;
-  const achBtn = `<button class="action" onclick="openAchievements()" style="text-align:center; margin-top:10px; background:rgba(212,184,114,0.2); border-color:#d4b872;">🎯 Посмотреть достижения</button>`;
-  root.innerHTML = `${achBtn}<div class="card"><h2 style="font-size:14px;color:#e8ebd9;margin:0;">Дни посещений</h2><div class="week-chart">${daysHtml}</div></div><div class="card"><h2 style="font-size:13px;margin:0 0 10px;">Навыки</h2>${skillsHtml}</div><div class="card"><h2 style="font-size:13px;margin:0 0 10px;">Активность за неделю</h2><div class="bar-chart">${chartHtml}</div>${legendHtml}</div>
-  <button class="action" style="text-align:center; background: transparent; color: #c0392b; border-color: #c0392b; margin-top: 20px;" onclick="resetAllProgress()">Сбросить весь прогресс</button>`;
+  const achBtn = `<button class="action" onclick="openAchievements()" style="text-align:center; background:rgba(212,184,114,0.14); border-color:#d4b872; color:#f0dfb8;">🎯 Посмотреть достижения</button>`;
+
+  root.innerHTML = `
+    <div class="card" style="border-left: 3px solid #d4b872;">
+      <div style="font-size:10px; color:#b7a889; text-transform:uppercase; letter-spacing:0.7px; font-family:'Inter',Arial,sans-serif;">Личное дело детектива</div>
+      <div style="font-size:16px; color:#f5efe4; font-weight:600; margin:5px 0 0 0; font-family:'Playfair Display',Georgia,serif;">Раскрыто дел: ${completedCases.length} · Идеально: ${allPerfect}</div>
+    </div>
+    ${achBtn}
+    <div class="card"><h2 style="font-size:15px;color:#f3ede2;margin:0;">Дни посещений</h2><div class="week-chart">${daysHtml}</div></div>
+    <div class="card"><h2 style="font-size:15px;margin:0 0 10px;">Активность за неделю</h2><div class="bar-chart">${chartHtml}</div>${legendHtml}</div>
+  `;
 }
 
-function clientBrief() { const c = CASES[activeCaseId]; return `<div class="client-brief"><div class="label">Клиент: ${c.clientName}</div><div class="client">«${c.intro}»</div></div>`; }
+function renderSettings() {
+  root.innerHTML = `
+    <div class="card">
+      <h2 style="font-size:17px;color:#f3ede2;margin:0 0 14px;">⚙️ Настройки</h2>
 
-function trustBarHtml() {
-  let colorClass = state.trust > 50 ? '' : (state.trust > 25 ? 'low' : 'critical');
-  return `<div class="trust-wrap"><div class="trust-label"><span>Доверие клиента</span><span>${state.trust}%</span></div><div class="trust-bar-bg"><div class="trust-bar-fill ${colorClass}" style="width:${state.trust}%"></div></div></div>`;
+      <div class="settings-row">
+        <div class="settings-label">
+          <span>🎵 Громкость фоновой музыки</span>
+          <span id="music-vol-val">${Math.round(bgMusicVolume * 100)}%</span>
+        </div>
+        <input type="range" class="volume-slider" min="0" max="0.3" step="0.01" value="${bgMusicVolume}" oninput="updateMusicVolumeFromSlider(this.value)">
+      </div>
+
+      <div class="settings-row">
+        <div class="settings-label">
+          <span>🔊 Громкость звуков и голоса</span>
+          <span id="sfx-vol-val">${Math.round(sfxVolume * 100)}%</span>
+        </div>
+        <input type="range" class="volume-slider" min="0" max="1" step="0.05" value="${sfxVolume}" oninput="updateSfxVolumeFromSlider(this.value)">
+      </div>
+
+      <div class="settings-row" style="margin-bottom:0;">
+        <div class="settings-label">
+          <span>👨‍🏫 Обучение с наставником</span>
+          <span>${tutorialVisible ? 'Вкл' : 'Выкл'}</span>
+        </div>
+        <button class="action" style="margin:0; text-align:center; padding:11px;" onclick="${tutorialVisible ? 'disableTutorial()' : 'enableTutorial()'}">
+          ${tutorialVisible ? 'Отключить наставника' : 'Включить наставника'}
+        </button>
+      </div>
+    </div>
+
+    <div class="card" style="border-left: 3px solid #c85a4e; background: rgba(40,20,18,0.45);">
+      <button class="action" style="text-align:center; background: transparent; color: #e0776c; border-color: rgba(192,57,43,0.55); margin:0;" onclick="resetAllProgress()">Сбросить весь прогресс</button>
+    </div>
+  `;
+}
+
+function getSphereIconSvg(sphereId) {
+  switch(sphereId) {
+    case 'emotions':
+      return `<svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21.2l7.8-7.7 1-1.1a5.5 5.5 0 0 0 0-7.8z"/></svg>`;
+    case 'behavior':
+      return `<svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7"/><polyline points="21 3 21 9 15 9"/></svg>`;
+    case 'relations':
+      return `<svg viewBox="0 0 24 24"><circle cx="8" cy="12" r="5"/><circle cx="16" cy="12" r="5"/></svg>`;
+    case 'defense':
+      return `<svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>`;
+    case 'body':
+      return `<svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>`;
+    case 'motives':
+    default:
+      return `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polygon points="16 8 14 14 8 16 10 10 16 8"/></svg>`;
+  }
+}
+
+function renderDiagnosisGrid(caseId, isIntro = false) {
+  const stats = getCaseDiagnosisStats(caseId);
+  const activeCount = stats.filter(s => s.total > 0).length;
+  return `
+    <div class="diag-header">
+      <div class="diag-header-title">Карта 6 сфер</div>
+      <div class="diag-header-sub">${isIntro ? 'проявится в беседе' : `сфер с уликами: ${activeCount}`}</div>
+    </div>
+    <div class="diag-grid">
+      ${stats.map(sp => {
+        if (sp.total === 0) {
+          return `<div class="diag-cell diag-empty">
+            <div class="diag-icon">${getSphereIconSvg(sp.id)}</div>
+            <div class="diag-title">${sp.title}</div>
+            <div class="diag-val">—</div>
+          </div>`;
+        }
+        const done = sp.found === sp.total;
+        const cls = done ? 'diag-done' : (sp.found > 0 ? 'diag-partial' : 'diag-empty');
+        const valText = isIntro ? '?' : (done ? `✓ ${sp.found}/${sp.total}` : `${sp.found}/${sp.total}`);
+        return `<div class="diag-cell ${cls}">
+          <div class="diag-icon">${getSphereIconSvg(sp.id)}</div>
+          <div class="diag-title">${sp.title}</div>
+          <div class="diag-val">${valText}</div>
+        </div>`;
+      }).join('')}
+    </div>
+  `;
+}
+
+function clientBrief() {
+  const c = CASES[activeCaseId];
+  const initials = c.clientName.split(' ').map(w => w[0]).join('').slice(0,2).toUpperCase();
+  const levelRu = c.level === 'easy' ? 'Новичок' : (c.level === 'medium' ? 'Средний' : 'Сложный');
+  return `
+    <div class="client-brief">
+      <div style="display:flex; align-items:center; gap:10px;">
+        <div class="client-avatar">${initials}</div>
+        <div style="flex-grow:1;">
+          <div class="label">Клиент${c.gender === 'female' ? 'ка' : ''}</div>
+          <div style="font-size:15.5px; color:#f5efe4; font-weight:600; font-family:'Playfair Display',Georgia,serif;">${c.clientName}</div>
+        </div>
+        <div class="client-level-badge">${levelRu}</div>
+      </div>
+      <div class="client">«${c.intro}»</div>
+    </div>
+  `;
+}
+
+function hudBarHtml(allowedTries) {
+  const colorClass = state.trust > 50 ? '' : (state.trust > 25 ? 'low' : 'critical');
+  return `
+    <div class="hud-bar">
+      <div class="hud-pill">⭐ ${state.score}</div>
+      <div class="hud-pill" style="flex-grow:1; display:flex; align-items:center; gap:6px;">
+        <span style="font-size:10px; color:#b7a889;">Доверие</span>
+        <div class="trust-bar-bg" style="flex-grow:1;"><div class="trust-bar-fill ${colorClass}" style="width:${state.trust}%"></div></div>
+        <span style="font-size:10px;">${state.trust}%</span>
+      </div>
+      <div class="hud-pill">🔍 ${state.clues.size}</div>
+      ${typeof allowedTries === 'number' ? `<div class="hud-pill">Попытки: ${state.currentStepAsked}/${allowedTries}</div>` : ''}
+    </div>
+  `;
+}
+
+function getMentorHtml() {
+  if (!tutorialVisible) return '';
+  if (state && state.failed) return '';
+
+  if (tutorialCongratsCase) {
+    const c = CASES[tutorialCongratsCase];
+    return `
+      <div class="mentor-box">
+        <div class="mentor-avatar">
+          <img src="mentor_shadow.png" alt="Наставник" class="mentor-figure"
+            onerror="this.style.display='none'; this.parentNode.innerHTML='<span style=&quot;font-size:64px; line-height:1;&quot;>🕵️‍♀️</span>';">
+        </div>
+        <div class="mentor-content">
+          <div class="mentor-bubble">Поздравляю! Вы раскрыли дело «${c.title}» и прошли обучение. Теперь доступны все дела, лекции и разделы!</div>
+          <div class="mentor-actions" style="grid-template-columns: 1fr;">
+            <button class="mentor-btn ok" onclick="finishTutorialCongrats()">Продолжить</button>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  let text = '';
+
+  if (view === 'home') {
+    if (tutorialStage === 'study') {
+      text = "Привет! Я твой наставник. Начнём с раздела «Изучаю» — там собраны лекции по психологии, типы любви и глоссарий. Пока идёт обучение, нажимай «Продолжить».";
+    } else {
+      text = "Отлично! Теперь раздел «Приём» — здесь ты выбираешь дело, знакомишься с клиентом и собираешь улики. Нажми «Продолжить», чтобы перейти к выбору дела.";
+    }
+  } else if (view === 'case' && !activeCaseId) {
+    text = "Выбери первое дело — «Опаздывающий жених» в уровне «Новичок». Остальные дела откроются после обучения.";
+  } else if (view === 'case' && activeCaseId) {
+    if (!state) return '';
+
+    if (state.pendingEvent) {
+      const ev = state.pendingEvent;
+      const bestIdx = ev.options.reduce((best, opt, i) => opt.effect > ev.options[best].effect ? i : best, 0);
+      text = `Случилось событие. Правильная реакция: «${ev.options[bestIdx].text}».`;
+    } else if (state.readyForVersion) {
+      text = "Улик собрано достаточно. Нажми «Продолжить» или кнопку «Перейти к выбору версии».";
+    } else if (state.step === 0) {
+      text = "Клиент уже в кабинете. Нажми «Продолжить» или кнопку «Начать приём».";
+    } else if (state.step === 1 || state.step === 2) {
+      const step = CASES[activeCaseId].steps[state.step - 1];
+      const available = step.questions.filter(q => !state.asked.has(q.id) && q.clue !== null);
+      if (available.length > 0) {
+        text = `Правильный вопрос: «${available[0].text}». Нажми на него или на «Продолжить».`;
+      } else {
+        text = "Зацепок на этом шаге больше нет. Нажми «Продолжить».";
+      }
+    } else if (state.step === 3) {
+      const correctV = CASES[activeCaseId].versions.find(v => v.id === CASES[activeCaseId].correctVersion);
+      text = `Правильная версия: ${correctV.id} — «${correctV.text}». Нажми на неё или на «Продолжить».`;
+    } else if (state.step === 4) {
+      text = "Изучи разбор и нажми «Продолжить» или «Завершить сеанс».";
+    }
+  }
+
+  if (!text) return '';
+
+  return `
+    <div class="mentor-box">
+      <div class="mentor-avatar">
+        <img src="mentor_shadow.png" alt="Наставник" class="mentor-figure"
+          onerror="this.style.display='none'; this.parentNode.innerHTML='<span style=&quot;font-size:64px; line-height:1;&quot;>🕵️‍♀️</span>';">
+      </div>
+      <div class="mentor-content">
+        <div class="mentor-bubble">${text}</div>
+        <div class="mentor-actions">
+          <button class="mentor-btn skip" onclick="disableTutorial()">Отказаться от обучения</button>
+          <button class="mentor-btn ok" onclick="acknowledgeTutorialStep()">Продолжить</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function acknowledgeTutorialStep() {
+  if (tutorialCongratsCase) {
+    finishTutorialCongrats();
+    return;
+  }
+  if (!tutorialVisible) return;
+
+  if (view === 'home') {
+    if (tutorialStage === 'study') {
+      tutorialStage = 'case_btn';
+      localStorage.setItem('cabinet_tutorial_stage', tutorialStage);
+      playSound('click');
+      render();
+      return;
+    }
+    if (tutorialStage === 'case_btn') {
+      tutorialStage = 'case_list';
+      localStorage.setItem('cabinet_tutorial_stage', tutorialStage);
+      playSound('click');
+      openCaseMenu();
+      return;
+    }
+  }
+
+  if (view === 'case' && !activeCaseId) {
+    playSound('click');
+    startCase('opozdavshiy');
+    return;
+  }
+
+  if (view === 'case' && activeCaseId && state) {
+    if (state.pendingEvent) {
+      const ev = state.pendingEvent;
+      const bestIdx = ev.options.reduce((best, opt, i) => opt.effect > ev.options[best].effect ? i : best, 0);
+      resolveEvent(bestIdx);
+      return;
+    }
+    if (state.readyForVersion) {
+      goToVersion();
+      return;
+    }
+    if (state.step === 0) {
+      startInterview();
+      return;
+    }
+    if (state.step === 1 || state.step === 2) {
+      const step = CASES[activeCaseId].steps[state.step - 1];
+      const available = step.questions.filter(q => !state.asked.has(q.id) && q.clue !== null);
+      if (available.length > 0) {
+        ask(available[0].id);
+      }
+      return;
+    }
+    if (state.step === 3) {
+      chooseVersion(CASES[activeCaseId].correctVersion);
+      return;
+    }
+    if (state.step === 4) {
+      finishCase();
+      return;
+    }
+  }
+}
+
+function applyTutorialHighlight() {
+  document.querySelectorAll('.tutorial-pulse').forEach(el => el.classList.remove('tutorial-pulse'));
+  if (!tutorialVisible) return;
+  if (state && state.failed) return;
+  if (tutorialCongratsCase) return;
+
+  let target = null;
+
+  if (view === 'home') {
+    target = tutorialStage === 'study' 
+      ? document.getElementById('btn-menu-study') 
+      : document.getElementById('btn-menu-case');
+  } else if (view === 'case' && !activeCaseId) {
+    target = document.getElementById('case-card-opozdavshiy') || document.querySelector('.case-card');
+  } else if (view === 'case' && activeCaseId) {
+    if (!state) return;
+
+    if (state.step === 0) {
+      target = document.getElementById('btn-start-interview');
+    } else if (state.pendingEvent) {
+      const ev = state.pendingEvent;
+      const bestIdx = ev.options.reduce((best, opt, i) => opt.effect > ev.options[best].effect ? i : best, 0);
+      const btns = document.querySelectorAll('.e-btn');
+      target = btns[bestIdx] || btns[0];
+    } else if (state.readyForVersion) {
+      target = document.getElementById('btn-go-version');
+    } else if (state.step === 1 || state.step === 2) {
+      const step = CASES[activeCaseId].steps[state.step - 1];
+      const available = step.questions.filter(q => !state.asked.has(q.id) && q.clue !== null);
+      if (available.length > 0) {
+        target = document.querySelector(`.q-btn[data-qid="${available[0].id}"]`);
+      }
+      if (!target) target = document.querySelector('.q-btn');
+    } else if (state.step === 3) {
+      const correctId = CASES[activeCaseId].correctVersion;
+      target = document.querySelector(`.v-btn[data-vid="${correctId}"]`) || document.querySelector('.v-btn');
+    } else if (state.step === 4) {
+      target = document.getElementById('btn-finish-case');
+    }
+  }
+
+  if (target) target.classList.add('tutorial-pulse');
 }
 
 function renderCase() {
@@ -742,28 +1560,33 @@ function renderCase() {
   if (state.pendingEvent) return renderEvent();
   if (state.step === 0) return renderIntro();
   if (state.step === 1 || state.step === 2) return renderQuestion(state.step);
+  if (state.readyForVersion) return renderQuestion(state.step);
   if (state.step === 3) return renderVersion();
   if (state.step === 4) return renderReview();
 }
 
 function renderIntro() { 
-  root.innerHTML = `${clientBrief()}<button class="action" onclick="startInterview()">Начать приём</button>`; 
+  root.innerHTML = `
+    ${clientBrief()}
+    ${renderDiagnosisGrid(activeCaseId, true)}
+    <button id="btn-start-interview" class="action btn-primary" onclick="startInterview()">Начать приём</button>
+    ${getMentorHtml()}
+  `; 
 }
 
 function renderQuestion(stepNum) {
   if (state.readyForVersion) {
-    const cluesList = Array.from(state.clues).map(c => CLUE_LABELS[c] || c).join(', ');
     root.innerHTML = `
       ${clientBrief()}
-      ${trustBarHtml()}
-      ${buildHistoryHtml()}
-      <div class="card" style="text-align: center; border-color: #d4b872; background: rgba(40,30,10,0.6); margin-top: 20px;">
-        <div style="font-size: 40px; margin-bottom: 10px;">🔍</div>
-        <h3 style="color: #d4b872; margin-top: 0;">Улик достаточно!</h3>
-        <p style="color: #d0dac9; font-size: 14px; line-height: 1.5;">Вы выслушали клиента и собрали доступные зацепки. Теперь пришло время выдвинуть вашу версию того, что происходит.</p>
-        ${cluesList ? `<div style="color: #9dcf9f; font-size: 13px; margin-bottom: 15px; font-weight: bold;">Ваши зацепки: ${cluesList}</div>` : ''}
-        <button class="action" style="background: #5a6a5e; text-align: center; font-weight: bold; margin-top: 15px;" onclick="goToVersion()">Перейти к выбору версии</button>
+      ${hudBarHtml()}
+      ${renderDiagnosisGrid(activeCaseId)}
+      <div class="card" style="text-align: center; border-color: rgba(212,184,114,0.45); background: linear-gradient(160deg, rgba(44,38,24,0.85), rgba(26,24,18,0.92)); margin-top: 10px;">
+        <div style="font-size: 36px; margin-bottom: 4px;">🔍</div>
+        <h3 style="color: #e2c78e; margin: 0 0 6px 0; font-family:'Playfair Display',Georgia,serif;">Улик достаточно!</h3>
+        <p style="color: #d6d1c5; font-size: 13px; line-height: 1.5; margin-bottom: 12px;">Вы выслушали клиента и собрали доступные зацепки. Теперь пришло время выдвинуть вашу версию.</p>
+        <button id="btn-go-version" class="action btn-primary" onclick="goToVersion()">Перейти к выбору версии</button>
       </div>
+      ${getMentorHtml()}
     `;
     return;
   }
@@ -773,20 +1596,35 @@ function renderQuestion(stepNum) {
   if (allowedTries === 0) allowedTries = 1; 
   const availableQuestions = step.questions.filter(q => !state.asked.has(q.id));
 
-  const buttons = availableQuestions.map(q => `<button class="action" onclick="ask('${q.id}', this)">${q.text}</button>`).join('');
+  const historyHtml = state.history.map((h, i) => {
+    let voiceHtml = '';
+    if (i === state.history.length - 1 && !canVoice(activeCaseId)) {
+      voiceHtml = `<button class="voice-lock" onclick="startCase('${TRIAL_CASE_ID}')">🔊 Озвучка — в подписке. Попробовать в «Любовь-маньяк»</button>`;
+    }
+    return `
+    <div class="card" style="margin-bottom: 8px; background: rgba(18,24,20,0.72); border-left: 2px solid rgba(212,184,114,0.4);">
+      <div style="font-size: 11px; color: #9aa79b; margin-bottom: 4px; font-family:'Inter',Arial,sans-serif;">Вы спросили: ${h.q}</div>
+      <div class="client" onclick="speak('${h.a.replace(/'/g, "\\'")}', '${CASES[activeCaseId].gender}')" style="cursor: pointer; color:#f0ece2; font-size:14px; line-height:1.5;">${h.a}</div>
+      ${h.clue ? `<div class="meta" style="margin-top: 7px; font-size: 12px; color: #9fdca9; font-weight: 600; font-family:'Inter',Arial,sans-serif;">✦ Зацепка: ${CLUE_LABELS[h.clue] || h.clue}</div>` : `<div class="meta" style="margin-top: 7px; font-size: 11px; color: #8a968b; font-family:'Inter',Arial,sans-serif;">Пустой вопрос — зацепки нет</div>`}
+      ${voiceHtml}
+    </div>
+  `}).join('');
+
+  const buttons = availableQuestions.map(q => `<button class="action q-btn" data-qid="${q.id}" onclick="ask('${q.id}', this)">${q.text}</button>`).join('');
   
   root.innerHTML = `
     ${clientBrief()}
-    ${trustBarHtml()}
-    ${buildHistoryHtml()}
-    <div class="card" style="margin-top: 20px; border-top: 2px solid #4a5a50;">
-      <div style="display:flex; justify-content:space-between; margin-bottom:10px;">
-        <div class="client" style="font-weight: bold; color: #e8ebd9;">${step.prompt}</div>
-        <div style="font-size: 11px; color: #b8c4b3;">Попыток: ${state.currentStepAsked} из ${allowedTries}</div>
-      </div>
+    ${hudBarHtml(allowedTries)}
+    ${renderDiagnosisGrid(activeCaseId)}
+    <div style="display:flex; justify-content:space-between; align-items:center; margin:4px 2px 6px 2px; gap:8px;">
+      <div style="font-size:12.5px; color:#e2d8c3; font-family:'Playfair Display',Georgia,serif; font-weight:600;">${step.prompt}</div>
+      <button class="action" style="width:auto; margin:0; padding:6px 10px; font-size:11px; background:rgba(212,184,114,0.12); border-color:rgba(212,184,114,0.4); color:#e6cf98; white-space:nowrap;" onclick="useSupervision()">🔎 Супервизия (−2)</button>
+    </div>
+    ${historyHtml}
+    <div class="card" style="margin-top: 10px; border-top: 2px solid rgba(212,184,114,0.22);">
       ${buttons || '<div style="color:#a8b5a5; font-size:13px;">Вопросы на этом шаге закончились...</div>'}
     </div>
-    <div style="font-size: 12px; color: #b8c4b3; margin-top: 10px; text-align: center;">Очки: ${state.score} · Зацепок: ${state.clues.size}</div>
+    ${getMentorHtml()}
   `;
 }
 
@@ -796,13 +1634,13 @@ function renderEvent() {
   const clientWord = gender === 'female' ? 'Клиентка' : 'Клиент';
   let evText = ev.text.replace(/Клиент/g, clientWord);
   
-  const optionsHtml = ev.options.map((opt, index) => `<button class="action" onclick="resolveEvent(${index})">${opt.text}</button>`).join('');
+  const optionsHtml = ev.options.map((opt, index) => `<button class="action e-btn" data-eidx="${index}" onclick="resolveEvent(${index})">${opt.text}</button>`).join('');
   root.innerHTML = `
     ${clientBrief()}
-    ${trustBarHtml()}
-    <div class="card" style="border-left: 3px solid #d4b872; background: rgba(26,34,28,.95);">
-      <div style="font-size: 11px; color: #d4b872; text-transform: uppercase; margin-bottom: 8px;">Событие</div>
-      <div class="client" style="margin-bottom: 16px;">${evText}</div>
+    ${hudBarHtml()}
+    <div class="card" style="border-left: 3px solid #d4b872; background: linear-gradient(160deg, rgba(40,34,22,0.95), rgba(24,22,18,0.98));">
+      <div style="font-size: 10px; color: #d4b872; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 8px; font-family:'Inter',Arial,sans-serif;">Случайное событие</div>
+      <div class="client" style="margin-bottom: 14px; color:#f0ece2; font-size:14px; line-height:1.5;">${evText}</div>
       ${optionsHtml}
     </div>
   `;
@@ -811,73 +1649,72 @@ function renderEvent() {
 function renderFail() {
   root.innerHTML = `
     ${clientBrief()}
-    <div class="card" style="border-color: #c0392b; text-align: center;">
-      <h2 style="color: #c0392b; font-size: 18px;">Приём прерван</h2>
-      <p class="client">Клиент потерял доверие и ушёл. Вы не смогли установить контакт.</p>
-      <button class="action" onclick="openCaseMenu()" style="margin-top: 20px; text-align: center; background: transparent; border-color: #c0392b; color: #c0392b;">Вернуться к делам</button>
+    <div class="card" style="border-color: rgba(192,57,43,0.6); background: rgba(40,18,16,0.55); text-align: center;">
+      <h2 style="color: #e0776c; font-size: 19px; margin-top:0;">Приём прерван</h2>
+      <p class="client" style="border-top:none; padding-top:0;">Клиент потерял доверие и ушёл. Вы не смогли установить контакт.</p>
+      <button class="action" onclick="openCaseMenu()" style="margin-top: 14px; text-align: center; background: transparent; border-color: #c85a4e; color: #e0776c;">Вернуться к делам</button>
     </div>
   `;
 }
 
 function renderVersion() { 
-  const buttons = CASES[activeCaseId].versions.map(v => `<button class="action" onclick="chooseVersion('${v.id}')">${v.text}</button>`).join(''); 
-  const cluesList = Array.from(state.clues).map(c => CLUE_LABELS[c] || c).join(', ');
-  
+  const buttons = CASES[activeCaseId].versions.map(v => `<button class="action v-btn" data-vid="${v.id}" onclick="chooseVersion('${v.id}')">${v.text}</button>`).join(''); 
   root.innerHTML = `
     ${clientBrief()}
-    ${trustBarHtml()}
-    ${buildHistoryHtml()}
-    <div class="card" style="margin-top: 10px; border-top: 2px solid #d4b872;">
-      <div class="client" style="font-weight: bold; color: #d4b872; margin-bottom: 10px;">Ваша версия?</div>
+    ${hudBarHtml()}
+    ${renderDiagnosisGrid(activeCaseId)}
+    <div class="card">
+      <div class="client" style="font-weight:600; margin:0 0 6px 0; border-top:none; padding-top:0; color:#e2c78e; font-family:'Playfair Display',Georgia,serif; font-size:16px;">Ваша версия?</div>
       ${buttons}
     </div>
-    <div style="font-size: 12px; color: #b8c4b3; margin-top: 10px; text-align: center;">
-      Очки: ${state.score} · Зацепок: ${state.clues.size} <br>
-      <span style="color: #9dcf9f;">${cluesList ? 'Найденные зацепки: ' + cluesList : 'Зацепки не найдены'}</span>
-    </div>
+    ${getMentorHtml()}
   `; 
 }
 
 function renderReview() {
   const isCorrect = state.version === CASES[activeCaseId].correctVersion;
   const text = isCorrect ? CASES[activeCaseId].reviewCorrect : CASES[activeCaseId].reviewWrong;
-  
+  const foundLabels = [...state.clues].map(cl => CLUE_LABELS[cl] || cl);
+
   let promoHtml = '';
   if (activeCaseId === TRIAL_CASE_ID && !hasSubscription) {
     promoHtml = `
-      <div class="card" style="border-left: 3px solid #d4b872; background: rgba(40,30,10,0.5); margin-top: 14px;">
-        <div style="font-size: 13px; color: #e8ebd9; text-align: center; margin-bottom: 8px;">Понравилось, как клиент говорит голосом?</div>
-        <button class="action" onclick="localStorage.setItem('sub_active', '1'); location.reload();" style="text-align: center; background: transparent; border-color: #d4b872; color: #d4b872;">⭐ Оформить подписку</button>
+      <div class="card" style="border-left: 3px solid #d4b872; background: rgba(40,30,10,0.5); margin-top: 10px;">
+        <div style="font-size: 13px; color: #ede8dd; text-align: center; margin-bottom: 8px;">Понравилось, как клиент говорит голосом?</div>
+        <button class="action btn-primary" onclick="localStorage.setItem('sub_active', '1'); location.reload();">⭐ Оформить подписку</button>
       </div>
     `;
   }
 
-  const relatedLecture = CASES[activeCaseId].relatedLecture;
-  const theoryBtn = relatedLecture && LECTURES[relatedLecture] 
-    ? `<button class="action" onclick="openLecture('${relatedLecture}')" style="text-align:center; margin-top:10px; background:rgba(212,184,114,0.2); border-color:#d4b872;">📖 Подробнее к теории</button>` 
-    : '';
-
   root.innerHTML = `
     ${clientBrief()}
+    <div class="card" style="border-left: 3px solid ${isCorrect ? '#8fc99a' : '#c85a4e'};">
+      <h2 style="margin-top:0;">${isCorrect ? 'Верный след' : 'Разбор супервизора'}</h2>
+      <p style="color:#e2ddd1; line-height:1.6; font-size:13.5px;">${text}</p>
+      <div style="font-size: 12px; color: #b7a889; margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(212,184,114,.18); text-align: center; font-family:'Inter',Arial,sans-serif;">
+        Очки: <b style="color: #f5efe4;">${state.score}</b> · Зацепок: <b style="color: #f5efe4;">${state.clues.size}</b> · Доверие: <b style="color: #f5efe4;">${state.trust}%</b>
+      </div>
+    </div>
     <div class="card">
-      <h2>Разбор</h2>
-      <p>${text}</p>
-      <div style="font-size: 13px; color: #a8b5a5; margin-top: 16px; padding-top: 12px; border-top: 1px solid rgba(160,180,160,.2); text-align: center;">
-        Очки: <b style="color: #e8ebd9;">${state.score}</b> · Зацепок: <b style="color: #e8ebd9;">${state.clues.size}</b> · Доверие: <b style="color: #e8ebd9;">${state.trust}%</b>
+      <div style="font-size:10px; color:#d4b872; text-transform:uppercase; letter-spacing:0.8px; margin-bottom:8px; font-family:'Inter',Arial,sans-serif;">Досье улик (6 сфер)</div>
+      ${renderDiagnosisGrid(activeCaseId)}
+      <div style="margin-top:10px; font-size:12.5px; color:#d8d3c7; line-height:1.65;">
+        <b style="color:#e2c78e;">Найденные красные флаги:</b><br>
+        ${foundLabels.length ? foundLabels.map(l => `✦ ${l}`).join('<br>') : 'Зацепки не собраны.'}
       </div>
     </div>
     ${promoHtml}
-    ${theoryBtn}
-    <div class="card" style="border-left: 3px solid #c0392b; background: rgba(40,20,20,0.5);">
-      <div style="font-size: 12px; color: #e8ebd9; text-align: center;">Если вы чувствуете, что вам нужна реальная поддержка — она существует.</div>
-      <button class="action" style="text-align: center; background: transparent; border-color: #c0392b; color: #c0392b; margin-top: 8px;" onclick="alert('Телефон доверия: 8-800-2000-122 (бесплатно, анонимно)')">📞 Мне нужна реальная помощь</button>
+    <div class="card" style="border-left: 3px solid #c85a4e; background: rgba(40,20,20,0.5);">
+      <div style="font-size: 12px; color: #e8e2d6; text-align: center;">Если вам нужна реальная поддержка — она существует.</div>
+      <button class="action" style="text-align: center; background: transparent; border-color: #c85a4e; color: #e0776c; margin-top: 8px;" onclick="alert('Телефон доверия: 8-800-2000-122 (бесплатно, анонимно)')">📞 Мне нужна реальная помощь</button>
     </div>
-    <button class="action" onclick="finishCase()" style="text-align: center; background: rgba(80,100,80,0.9); border-color: #9dcf9f; margin-top: 10px; font-weight: bold;">Завершить сеанс</button>
+    <button id="btn-finish-case" class="action btn-primary" onclick="finishCase()">Завершить сеанс</button>
+    ${getMentorHtml()}
   `;
 }
 
 // ============================================================================
-// БЛОК 9: ЗАПУСК ПРИЛОЖЕНИЯ
+// БЛОК 9: ЗАПУСК ПРИЛОЖЕНИЯ И МОДАЛКА ПРАВИЛ
 // ============================================================================
 trackVisit(); 
 resetCase(); 
@@ -885,7 +1722,6 @@ render();
 
 function showRulesModal() {
   if (document.getElementById('rules-modal')) return;
-
   const overlay = document.createElement('div');
   overlay.id = 'rules-modal';
   overlay.className = 'achievement-overlay'; 
@@ -894,30 +1730,39 @@ function showRulesModal() {
   overlay.innerHTML = `
     <div class="card" style="max-width: 400px; width: 90%; max-height: 85vh; overflow-y: auto; background: #1a221c; border: 1px solid #9dcf9f; text-align: left;">
       <h2 style="font-size: 20px; color: #e8ebd9; margin-top: 0; text-align: center;">Добро пожаловать!</h2>
-      
       <p style="font-size: 14px; color: #d0dac9; line-height: 1.6; text-align: center;">
         Вы — психолог-детектив. Ваша задача — провести интервью, собрать зацепки и раскрыть тайну клиента.
       </p>
-      
       <div style="background: rgba(255,255,255,0.05); padding: 12px; border-radius: 8px; margin: 15px 0;">
         <div style="color: #9dcf9f; font-weight: bold; margin-bottom: 8px;">🔍 Как играть:</div>
         <ul style="font-size: 13px; color: #d0dac9; padding-left: 20px; margin: 0; line-height: 1.5;">
           <li>Задавайте вопросы из списка.</li>
-          <li>Ищите важные «зацепки» в ответах.</li>
+          <li>Ищите «зацепки» — они закрывают 6 сфер диагностики.</li>
           <li>Следите за шкалой доверия.</li>
           <li>В конце выберите верную версию.</li>
         </ul>
       </div>
-      
       <p style="font-size: 13px; color: #d4b872; font-style: italic; text-align: center;">
         🎧 Совет: на iPhone включите звук, чтобы услышать голоса клиентов.
       </p>
-      
-      <button class="action" style="margin-top: 10px; background: #5a6a5e; text-align: center;" onclick="document.getElementById('rules-modal').remove()">Понятно, начать!</button>
+      <button class="action" style="margin-top: 10px; background: #5a6a5e; text-align: center;" onclick="closeRulesModalAndStart()">Понятно, начать!</button>
     </div>
   `;
-  
   document.body.appendChild(overlay);
+}
+
+function closeRulesModalAndStart() {
+  const modal = document.getElementById('rules-modal');
+  if (modal) modal.remove();
+  if (!onboardingDone) {
+    onboardingStep = 1;
+    localStorage.setItem('cabinet_onboarding_step', '1');
+    view = 'home';
+    activeCaseId = null;
+    render();
+  } else {
+    render();
+  }
 }
 
 setTimeout(showRulesModal, 1500);

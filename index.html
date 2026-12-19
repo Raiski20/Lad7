@@ -4,45 +4,32 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Кабинет — тренажёр психологического интервью</title>
-<!-- Скрипт Telegram строго в head -->
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 
-<!-- ЭКРАН-ЗАСТАВКА (TITLE SCREEN) -->
+<!-- ЭКРАН-ЗАСТАВКА -->
 <div id="title-screen" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: radial-gradient(circle at center, #1a221c 0%, #050505 100%); z-index: 99999; display: flex; flex-direction: column; align-items: center; justify-content: center; transition: opacity 1s ease; padding: 20px; box-sizing: border-box; text-align: center;">
   
-  <!-- Контейнер для фото и текста -->
   <div style="position: relative; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 350px; margin-bottom: 20px;">
-    
-    <!-- Ваше большое круглое полупрозрачное фото -->
-    <!-- Убедитесь, что файл author.jpg лежит в папке с проектом -->
-    <img src="author.jpg" alt="Автор" style="width: 360px; height: 360px; object-fit: cover; border-radius: 50%; opacity: 0.25; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 0; border: 2px solid rgba(157, 207, 159, 0.15); filter: grayscale(40%) contrast(1.2);">
-    
-    <!-- Текст поверх фото -->
+    <img src="author.jpg" alt="Автор" style="width: 380px; height: 380px; object-fit: cover; border-radius: 50%; opacity: 0.25; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 0; border: 2px solid rgba(157, 207, 159, 0.15); filter: grayscale(40%) contrast(1.2);">
     <div style="position: relative; z-index: 1; text-align: center; background: radial-gradient(circle, rgba(5,5,5,0.8) 0%, rgba(5,5,5,0) 75%); padding: 50px 20px;">
-      
       <h1 style="color: #e8ebd9; font-family: 'Georgia', serif; font-size: 42px; letter-spacing: 5px; margin: 0 0 10px 0; text-transform: uppercase; text-shadow: 0 0 25px rgba(0,0,0, 1);">
         Кабинет
       </h1>
-      
       <div style="color: #9dcf9f; font-family: 'Courier Prime', monospace; font-size: 13px; letter-spacing: 2px; text-transform: uppercase; text-shadow: 0 0 15px rgba(0,0,0, 1); font-weight: bold;">
         Тренажёр психологического интервью
       </div>
-      
     </div>
   </div>
 
-  <!-- Разделительная линия -->
   <div style="width: 50px; height: 1px; background: #5a6a5e; margin-bottom: 40px; position: relative; z-index: 1;"></div>
 
-  <!-- Кнопка входа -->
-  <button onclick="enterApp()" style="background: rgba(26,34,28, 0.85); border: 1px solid #9dcf9f; color: #e8ebd9; padding: 16px 40px; font-family: 'Georgia', serif; font-size: 16px; border-radius: 30px; cursor: pointer; box-shadow: 0 0 15px rgba(157, 207, 159, 0.2); transition: all 0.3s ease; letter-spacing: 1px; position: relative; z-index: 2;" onmouseover="this.style.background='#9dcf9f'; this.style.color='#1a221c';" onmouseout="this.style.background='rgba(26,34,28, 0.85)'; this.style.color='#e8ebd9';">
+  <button onclick="enterApp()" style="background: rgba(26,34,28, 0.85); border: 1px solid #9dcf9f; color: #e8ebd9; padding: 16px 40px; font-family: 'Georgia', serif; font-size: 16px; border-radius: 30px; cursor: pointer; box-shadow: 0 0 15px rgba(157, 207, 159, 0.2); transition: all 0.3s ease; letter-spacing: 1px; position: relative; z-index: 2;">
     ВОЙТИ В КАБИНЕТ
   </button>
 
-  <!-- Дисклеймер внизу -->
   <div style="position: absolute; bottom: 30px; color: #5a6a5e; font-size: 10px; letter-spacing: 1px; z-index: 2;">
     Игра-тренажёр. Не является консультацией.
   </div>
@@ -58,31 +45,28 @@
       </div>
       <div class="header-right" style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
         <button class="stats-icon" id="sound-btn" onclick="toggleSound()" title="Звук" style="margin:0;">🔊</button>
-        <button class="stats-icon" onclick="openStats()" title="Статистика" style="margin:0;"><svg viewBox="0 0 24 24" style="width:18px; height:18px;"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg></button>
+        <button class="stats-icon" onclick="openStats()" title="Статистика" style="margin:0;">
+          <svg viewBox="0 0 24 24" style="width:18px; height:18px;"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
+        </button>
         <button class="back-link" id="back-btn" style="display:none; white-space: nowrap; font-size: 12px;">← Назад</button>
       </div>
     </div>
-    <div id="app" style="flex-grow: 1; padding-bottom: 80px;"></div>
+    <div id="app" style="flex-grow: 1; padding-bottom: 70px;"></div>
     
     <div class="disclaimer">
       Обучающая игра. Не является психологической консультацией.
     </div>
   </div>
 
-  <!-- НИЖНЕЕ МЕНЮ (TAB BAR) -->
-  <div id="bottom-nav" style="display: none; position: absolute; bottom: 0; left: 0; width: 100%; background: rgba(26,34,28,.95); border-top: 1px solid rgba(160,180,160,.2); z-index: 50; padding: 10px; padding-bottom: calc(10px + env(safe-area-inset-bottom));">
-    <div class="menu-grid" style="grid-template-columns: 1fr 1fr; margin: 0;">
-      <div class="menu-card" id="btn-menu-case" style="text-align: center; align-items: center; padding: 12px;">
-        <strong>Приём</strong>
-      </div>
-      <div class="menu-card" id="btn-menu-study" style="text-align: center; align-items: center; padding: 12px;">
-        <strong>Изучаю</strong>
-      </div>
+  <!-- НИЖНЯЯ ПАНЕЛЬ: только шестерёнка настроек -->
+  <div id="bottom-nav" style="display: none; position: absolute; bottom: 0; left: 0; width: 100%; z-index: 50; padding: 10px 14px; padding-bottom: calc(10px + env(safe-area-inset-bottom)); pointer-events: none;">
+    <div style="display: flex; justify-content: flex-end;">
+      <button id="btn-bottom-settings" title="Настройки" style="pointer-events: auto; width: 44px; height: 44px; border-radius: 50%; background: rgba(26,34,28,.95); border: 1px solid rgba(160,180,160,.35); color: #e8ebd9; font-size: 20px; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 12px rgba(0,0,0,0.5); touch-action: manipulation;">⚙️</button>
     </div>
   </div>
 </div>
 
-<!-- Модальное окно для терминов глоссария -->
+<!-- Модалка глоссария -->
 <div id="tooltip-modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.7); z-index:1000; align-items:center; justify-content:center;">
   <div style="background:#2c3a30; padding:20px; border-radius:12px; max-width:300px; color:#e8ebd9; border:1px solid #5a6a5e; box-shadow:0 10px 25px rgba(0,0,0,0.5);">
     <h3 id="tooltip-term" style="margin:0 0 10px 0; font-size:16px; color:#9dcf9f;"></h3>
@@ -91,7 +75,15 @@
   </div>
 </div>
 
-<!-- ПОДКЛЮЧЕНИЕ СКРИПТОВ -->
+<!-- Модалка выпадающего фильтра -->
+<div id="filter-modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.6); z-index:2000; align-items:center; justify-content:center;">
+  <div style="background:#eaddcf; width:85%; max-width:320px; border-radius:10px; border:2px solid #8b6b4a; overflow:hidden; box-shadow:0 10px 30px rgba(0,0,0,0.7);">
+    <div id="filter-modal-title" style="background:#3a4a3d; color:#e8ebd9; padding:12px; font-size:14px; text-align:center; font-weight:bold; letter-spacing:1px;"></div>
+    <div id="filter-modal-options" style="display:flex; flex-direction:column;"></div>
+    <button onclick="closeFilterModal()" style="width:100%; padding:12px; background:#c0392b; color:#fff; border:none; font-size:14px; cursor:pointer;">Отмена</button>
+  </div>
+</div>
+
 <script src="data.js"></script>
 <script src="app.js"></script>
 </body>

@@ -62,12 +62,21 @@ const GLOSSARY = {
 // БЛОК 4: ДОСТИЖЕНИЯ
 // ============================================================================
 const ACHIEVEMENTS = [
-  { id: 'first_case', title: 'Первое раскрытое дело', desc: 'Завершите любое дело', icon: '🏆' },
-  { id: 'all_clues', title: 'Собрал все зацепки', desc: 'Пройдите дело на 100%', icon: '🔍' },
-  { id: 'five_lectures', title: 'Прочитал 5 лекций', desc: 'Изучите 5 любых лекций', icon: '📚' },
-  { id: 'night_psychologist', title: 'Ночной психолог', desc: 'Зашли в приложение после 3:00 ночи', icon: '🌙' },
-  { id: 'perfect_streak', title: 'Идеальный допрос', desc: 'Соберите все зацепки без единого пустого вопроса', icon: '✨' },
-  { id: 'empathy_master', title: 'Мастер эмпатии', desc: 'Достигните 10 уровня эмпатии', icon: '❤️' }
+  { id: 'first_case', title: 'Первое раскрытое дело', desc: 'Завершите любое дело', icon: '🏆', metric: 'completedCases', target: 1 },
+  { id: 'three_cases', title: 'Опытный практик', desc: 'Раскройте 3 дела', icon: '⚖️', metric: 'completedCases', target: 3 },
+  { id: 'five_cases', title: 'Мастер беседы', desc: 'Раскройте 5 дел', icon: '🎖️', metric: 'completedCases', target: 5 },
+  { id: 'all_clues', title: 'Собрал все зацепки', desc: 'Пройдите дело на 100%', icon: '🔍', metric: 'perfectCases', target: 1 },
+  { id: 'three_perfect', title: 'Безупречный детектив', desc: 'Пройдите 3 дела на 100%', icon: '💎', metric: 'perfectCases', target: 3 },
+  { id: 'five_lectures', title: 'Теоретик', desc: 'Изучите 5 лекций', icon: '📚', metric: 'completedLectures', target: 5 },
+  { id: 'all_lectures', title: 'Эрудит', desc: 'Изучите все лекции', icon: '🎓', metric: 'completedLectures', target: 8 },
+  { id: 'night_psychologist', title: 'Ночной психолог', desc: 'Зашли в приложение после 3:00 ночи', icon: '🌙', metric: 'night', target: 1 },
+  { id: 'perfect_streak', title: 'Идеальный допрос', desc: 'Соберите все зацепки без пустых вопросов', icon: '✨', metric: 'perfectStreak', target: 1 },
+  { id: 'empathy_master', title: 'Мастер эмпатии', desc: 'Достигните 10 уровня эмпатии', icon: '❤️', metric: 'skill_empathy', target: 10 },
+  { id: 'intellect_master', title: 'Аналитик', desc: 'Достигните 10 уровня интеллекта', icon: '🧠', metric: 'skill_intellect', target: 10 },
+  { id: 'deduction_master', title: 'Дедуктивный ум', desc: 'Достигните 10 уровня дедукции', icon: '🕵️', metric: 'skill_deduction', target: 10 },
+  { id: 'attention_master', title: 'Наблюдатель', desc: 'Достигните 10 уровня внимания', icon: '👁️', metric: 'skill_attention', target: 10 },
+  { id: 'goal_3_days', title: 'Целеустремлённый', desc: 'Выполните цель дня 3 дня', icon: '📅', metric: 'goalDays', target: 3 },
+  { id: 'medium_case', title: 'Переход на средний', desc: 'Раскройте дело уровня «Средний»', icon: '🔥', metric: 'mediumCases', target: 1 }
 ];
 
 // ============================================================================
