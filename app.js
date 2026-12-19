@@ -66,6 +66,7 @@ const bottomNav = document.getElementById('bottom-nav');
 // ============================================================================
 // ============================================================================
 // ============================================================================
+// ============================================================================
 // БЛОК 3: СИСТЕМА ЗВУКА, СИНТЕЗА РЕЧИ И ВИБРАЦИИ
 // ============================================================================
 let speechVoices = [];
@@ -106,20 +107,26 @@ function initAudio() {
   try {
     audioCtx = new (window.AudioContext || window.webkitAudioContext)();
     if (location.protocol === 'file:') return; // не грузим музыку локально из-за CORS
-    fetch('bg_music.mp3')
-      .then(r => r.arrayBuffer())
-      .then(buf => audioCtx.decodeAudioData(buf))
-      .then(audioBuffer => {
-        bgMusicSource = audioCtx.createBufferSource();
-        bgMusicSource.buffer = audioBuffer;
-        bgMusicSource.loop = true;
-        bgMusicGain = audioCtx.createGain();
-        bgMusicGain.gain.value = soundEnabled ? bgMusicVolume : 0;
-        bgMusicSource.connect(bgMusicGain);
-        bgMusicGain.connect(audioCtx.destination);
-        if (soundEnabled) bgMusicSource.start(0);
-      })
-      .catch(e => console.log("Ошибка загрузки музыки", e));
+
+    const tryUrls = ['assets/bg_music.mp3', 'bg_music.mp3'];
+    const load = (idx) => {
+      if (idx >= tryUrls.length) return;
+      fetch(tryUrls[idx])
+        .then(r => { if (!r.ok) throw new Error('404'); return r.arrayBuffer(); })
+        .then(buf => audioCtx.decodeAudioData(buf))
+        .then(audioBuffer => {
+          bgMusicSource = audioCtx.createBufferSource();
+          bgMusicSource.buffer = audioBuffer;
+          bgMusicSource.loop = true;
+          bgMusicGain = audioCtx.createGain();
+          bgMusicGain.gain.value = soundEnabled ? bgMusicVolume : 0;
+          bgMusicSource.connect(bgMusicGain);
+          bgMusicGain.connect(audioCtx.destination);
+          if (soundEnabled) bgMusicSource.start(0);
+        })
+        .catch(() => load(idx + 1));
+    };
+    load(0);
   } catch (e) { console.log("Аудио не поддерживается", e); }
 }
 
@@ -174,7 +181,7 @@ function playSound(type) {
     gain.gain.setValueAtTime(0.1 * v, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
     osc.connect(gain); gain.connect(audioCtx.destination); osc.start(now); osc.stop(now + 0.1);
   } else if (type === 'achievement') {
-    // Спокойный восходящий аккорд (как в прежней версии)
+    // Спокойный восходящий аккорд
     const playNote = (f, s, d, vol, w) => {
       const o = audioCtx.createOscillator(); const g = audioCtx.createGain();
       o.type = w; o.frequency.setValueAtTime(f, s);
@@ -197,15 +204,12 @@ function playSound(type) {
       g.gain.exponentialRampToValueAtTime(0.001, s + d);
       o.connect(g); g.connect(audioCtx.destination); o.start(s); o.stop(s + d);
     };
-    // "ту" — короткий вводный
     playNote(392.00, now, 0.12, 0.16, 'triangle');
-    // "дууу" — аккорд C major, тянется
     const t2 = now + 0.11;
     playNote(523.25, t2, 0.90, 0.19, 'triangle');
     playNote(659.25, t2, 0.90, 0.17, 'triangle');
     playNote(783.99, t2, 0.90, 0.16, 'triangle');
     playNote(1046.50, t2 + 0.02, 1.10, 0.14, 'sine');
-    // лёгкая «искра» в конце
     playNote(1318.51, t2 + 0.18, 0.75, 0.08, 'sine');
   }
 }
@@ -1143,7 +1147,7 @@ function renderCaseMenu() {
       ${stampHtml}
       ${voiceBadge}
       ${lockBadge}
-      <div class="case-card-img" style="background-image: url('${c.image}');"></div>
+      <div class="case-card-img" style="background-image: url('assets/${c.image}'), url('${c.image}');"></div>
       <div class="case-card-content">
         <div class="case-card-title">${c.title}</div>
         <div class="case-card-info">Клиент: ${c.clientName}</div>
@@ -1177,7 +1181,7 @@ function renderStudy() {
         if (isJustCompleted) { cardClass += " card-animate"; stampClass += " stamp-animate"; setTimeout(() => { playSound('win'); vibrate('win'); }, 100); lastCompletedLectureId = null; }
         stampHtml = `<div class="${stampClass}">Изучено</div>`;
     }
-    return `<div class="${cardClass}" onclick="openLecture('${id}')" style="cursor: pointer;">${stampHtml}<div class="case-card-img" style="background-image: url('${lec.image}');"></div><div class="case-card-content"><div class="case-card-title">${lec.title}</div><div class="case-card-info">Лекция</div></div></div>`;
+    return `<div class="${cardClass}" onclick="openLecture('${id}')" style="cursor: pointer;">${stampHtml}<div class="case-card-img" style="background-image: url('assets/${lec.image}'), url('${lec.image}');"></div><div class="case-card-content"><div class="case-card-title">${lec.title}</div><div class="case-card-info">Лекция</div></div></div>`;
   }).join('');
   
   const glossaryBtn = `
@@ -1210,7 +1214,7 @@ function renderLecture() {
   const isDone = completedLectures.includes(activeLectureId);
   let btnHtml = isDone ? `<div style="text-align:center; color:#9fdca9; font-size:14px; margin-top:20px;">Вы уже изучили эту лекцию ✓</div>` : `<button class="action btn-primary" onclick="completeLecture('${activeLectureId}')" style="margin-top:20px;">Завершить изучение</button>`;
   const highlightedContent = highlightTerms(lec.content);
-  root.innerHTML = `<div class="card"><div style="width:100%; height:180px; background-image:url('${lec.image}'); background-size:cover; background-position:center; border-radius:10px; margin-bottom:16px; border:1px solid rgba(212,184,114,.25);"></div><h2 style="font-size:19px; color:#f5efe4; margin:0 0 16px 0;">${lec.title}</h2><div class="lecture-content">${highlightedContent}</div>${btnHtml}</div>`;
+  root.innerHTML = `<div class="card"><div style="width:100%; height:180px; background-image:url('assets/${lec.image}'), url('${lec.image}'); background-size:cover; background-position:center; border-radius:10px; margin-bottom:16px; border:1px solid rgba(212,184,114,.25);"></div><h2 style="font-size:19px; color:#f5efe4; margin:0 0 16px 0;">${lec.title}</h2><div class="lecture-content">${highlightedContent}</div>${btnHtml}</div>`;
 }
 
 function renderAchievements() {
@@ -1427,6 +1431,16 @@ function hudBarHtml(allowedTries) {
   `;
 }
 
+function handleMentorImgError(el) {
+  if (el.dataset.tried === '1') {
+    el.style.display = 'none';
+    el.parentNode.innerHTML = '<span style="font-size:64px; line-height:1;">🕵️‍♀️</span>';
+  } else {
+    el.dataset.tried = '1';
+    el.src = el.src.indexOf('assets/') > -1 ? 'mentor_shadow.png' : 'assets/mentor_shadow.png';
+  }
+}
+
 function getMentorHtml() {
   if (!tutorialVisible) return '';
   if (state && state.failed) return '';
@@ -1436,8 +1450,7 @@ function getMentorHtml() {
     return `
       <div class="mentor-box">
         <div class="mentor-avatar">
-          <img src="mentor_shadow.png" alt="Наставник" class="mentor-figure"
-            onerror="this.style.display='none'; this.parentNode.innerHTML='<span style=&quot;font-size:64px; line-height:1;&quot;>🕵️‍♀️</span>';">
+          <img src="assets/mentor_shadow.png" alt="Наставник" class="mentor-figure" onerror="handleMentorImgError(this)">
         </div>
         <div class="mentor-content">
           <div class="mentor-bubble">Поздравляю! Вы раскрыли дело «${c.title}» и прошли обучение. Теперь доступны все дела, лекции и разделы!</div>
@@ -1491,8 +1504,7 @@ function getMentorHtml() {
   return `
     <div class="mentor-box">
       <div class="mentor-avatar">
-        <img src="mentor_shadow.png" alt="Наставник" class="mentor-figure"
-          onerror="this.style.display='none'; this.parentNode.innerHTML='<span style=&quot;font-size:64px; line-height:1;&quot;>🕵️‍♀️</span>';">
+        <img src="assets/mentor_shadow.png" alt="Наставник" class="mentor-figure" onerror="handleMentorImgError(this)">
       </div>
       <div class="mentor-content">
         <div class="mentor-bubble">${text}</div>

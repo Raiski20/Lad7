@@ -8,6 +8,146 @@ html, body {
   overflow: hidden; touch-action: manipulation;
 }
 
+/* ============================================================================
+   TITLE SCREEN
+   ============================================================================ */
+#title-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 10001;
+  background-color: #050a07;
+  background-image: radial-gradient(circle at 50% 38%, #182a1e 0%, #070c09 62%, #040705 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 1s ease;
+  padding: 20px;
+}
+
+.title-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  max-width: 360px;
+  text-align: center;
+}
+
+.title-logo {
+  position: relative;
+  width: min(78vw, 340px);
+  height: min(78vw, 340px);
+  border-radius: 50%;
+  overflow: hidden;
+  background-color: #0b120d;
+  border: 1px solid rgba(157, 207, 159, 0.16);
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.75),
+    0 0 46px rgba(157, 207, 159, 0.10),
+    inset 0 0 60px rgba(0, 0, 0, 0.65);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.title-logo img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+  z-index: 1;
+  filter: brightness(0.72) contrast(1.05) saturate(0.9);
+}
+
+.title-logo-overlay {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0 24px;
+  background: radial-gradient(circle at 50% 50%, rgba(0, 0, 0, 0.15) 0%, rgba(0, 0, 0, 0.55) 100%);
+  pointer-events: none;
+}
+
+.title-logo-main {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: clamp(34px, 11vw, 48px);
+  font-weight: 500;
+  letter-spacing: clamp(4px, 1.4vw, 7px);
+  color: #f4efe4;
+  line-height: 1;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.9), 0 0 24px rgba(0, 0, 0, 0.5);
+}
+
+.title-logo-sub {
+  margin-top: clamp(10px, 3vw, 14px);
+  max-width: 230px;
+  font-family: 'Inter', Arial, sans-serif;
+  font-size: clamp(9px, 2.7vw, 11.5px);
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  line-height: 1.6;
+  text-transform: uppercase;
+  color: #a5dca9;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 1), 0 0 18px rgba(120, 200, 140, 0.35);
+}
+
+.title-divider {
+  width: 64px;
+  height: 1px;
+  margin: clamp(18px, 5vw, 26px) auto clamp(22px, 6vw, 30px);
+  background: linear-gradient(90deg, transparent, rgba(157, 207, 159, 0.85), transparent);
+  box-shadow: 0 0 10px rgba(157, 207, 159, 0.55);
+}
+
+.title-btn {
+  padding: 16px 44px;
+  border-radius: 40px;
+  border: 1px solid rgba(157, 207, 159, 0.55);
+  background: rgba(12, 22, 15, 0.78);
+  color: #e8f2e4;
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: clamp(13px, 3.6vw, 15px);
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  cursor: pointer;
+  box-shadow:
+    0 8px 22px rgba(0, 0, 0, 0.55),
+    0 0 22px rgba(157, 207, 159, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.10);
+  backdrop-filter: blur(6px);
+  transition: transform 0.12s ease, box-shadow 0.2s ease, filter 0.15s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.title-btn:active {
+  transform: scale(0.97);
+  filter: brightness(0.95);
+  box-shadow:
+    0 6px 16px rgba(0, 0, 0, 0.55),
+    0 0 30px rgba(157, 207, 159, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.10);
+}
+
+.title-disclaimer {
+  margin-top: clamp(28px, 9vw, 46px);
+  font-family: 'Inter', Arial, sans-serif;
+  font-size: 10px;
+  letter-spacing: 0.6px;
+  color: #76857a;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+}
+
+/* ============================================================================
+   APP WRAPPER
+   ============================================================================ */
 .app-wrapper { 
   position: relative; width: 100%; max-width: 480px; 
   height: var(--tg-viewport-stable-height, 100dvh); 
@@ -19,7 +159,7 @@ html, body {
 
 .app-wrapper::before { 
   content: ''; position: absolute; top: 0; left: 0; right: 0; bottom: 0; z-index: 0; 
-  background-image: url('bg.jpg'); 
+  background-image: url('assets/bg.jpg'), url('bg.jpg'); 
   background-size: cover; 
   background-position: center; 
   filter: brightness(0.9) contrast(1.02) saturate(0.95) sepia(0.08);
@@ -40,6 +180,9 @@ html, body {
   overflow-y: auto; touch-action: pan-y; 
 }
 
+/* ============================================================================
+   HEADER
+   ============================================================================ */
 .app-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
 
 h1 { 
@@ -72,6 +215,9 @@ h1 {
 }
 .back-link:active { text-decoration: underline; background: none !important; }
 
+/* ============================================================================
+   MENU / CARDS
+   ============================================================================ */
 .menu-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; position: relative; z-index: 20; }
 .menu-card { 
   display: flex; flex-direction: column; align-items: flex-start; gap: 4px; 
@@ -95,6 +241,9 @@ h1 {
 }
 .card h2 { font-family: 'Playfair Display', Georgia, serif; font-weight: 600; color: #f3ede2; margin: 0 0 12px 0; font-size: 17px; }
 
+/* ============================================================================
+   CASE CARDS
+   ============================================================================ */
 .case-card { 
   display: flex; gap: 14px; background: linear-gradient(160deg, #f5ecdd, #e7d8c2); 
   border-radius: 10px; padding: 14px; color: #2a2620; position: relative; 
@@ -116,6 +265,9 @@ h1 {
 .case-progress-bar { width: 100%; height: 5px; background: #d6c6b2; border-radius: 3px; overflow: hidden; }
 .case-progress-fill { height: 100%; background: linear-gradient(90deg, #8b6b4a, #b88c5c); transition: width 0.3s; }
 
+/* ============================================================================
+   STAMPS
+   ============================================================================ */
 .stamp-done { 
   position: absolute; top: 16px; right: -6px; transform: rotate(-14deg); 
   border: 2px solid #b73b2e; color: #b73b2e; padding: 2px 9px; font-size: 11px; 
@@ -127,6 +279,9 @@ h1 {
 .stamp-animate { animation: stampDrop 0.6s cubic-bezier(0.25, 1, 0.5, 1) forwards; }
 .card-animate { animation: shake 0.3s ease-in-out 0.5s; }
 
+/* ============================================================================
+   FILTERS
+   ============================================================================ */
 .filter-dropdown-btn {
   display: flex; justify-content: space-between; align-items: center;
   background: linear-gradient(160deg, #f5ecdd, #e9dbc6); color: #2b251e; border: 1px solid #b79b72; border-radius: 10px;
@@ -144,6 +299,9 @@ h1 {
 .filter-option-item:active { background: #e5d5bf; }
 .filter-option-item.selected { background: #d8e4cf; font-weight: 700; color: #1e2a20; }
 
+/* ============================================================================
+   CLIENT BRIEF
+   ============================================================================ */
 .client-brief { 
   position: sticky; top: 0; z-index: 5; 
   background: linear-gradient(180deg, rgba(24, 32, 26, 0.88) 0%, rgba(17, 24, 20, 0.86) 100%); 
@@ -167,10 +325,12 @@ h1 {
   background: rgba(212,184,114,0.12); font-family: 'Inter', Arial, sans-serif;
 }
 
+/* ============================================================================
+   6 SPHERES
+   ============================================================================ */
 .diag-header { display: flex; justify-content: space-between; align-items: center; margin: 4px 2px 8px 2px; }
 .diag-header-title { font-size: 10px; text-transform: uppercase; letter-spacing: 1px; color: #d0bf9a; font-family: 'Inter', Arial, sans-serif; font-weight: 600; text-shadow: 0 1px 4px rgba(0,0,0,0.8); }
 .diag-header-sub { font-size: 10px; color: #a8b5a5; font-family: 'Inter', Arial, sans-serif; text-shadow: 0 1px 4px rgba(0,0,0,0.8); }
-
 .diag-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
 .diag-cell { 
   background: rgba(18, 25, 21, 0.74); border: 1px solid rgba(212,184,114,0.16); 
@@ -192,6 +352,9 @@ h1 {
 .diag-val { font-size: 11px; font-weight: 600; margin-top: 3px; font-family: 'Inter', Arial, sans-serif; }
 .diag-cell.diag-done .diag-val { color: #c0e8c7; }
 
+/* ============================================================================
+   BUTTONS
+   ============================================================================ */
 button.action { 
   display: block; width: 100%; margin: 10px 0 0; padding: 14px 16px; 
   background: rgba(28, 37, 31, 0.82); color: #f0eae0; 
@@ -214,6 +377,9 @@ button.action:active { background: rgba(46, 58, 48, 0.92); border-color: rgba(21
 }
 .btn-primary:active { transform: scale(0.98); filter: brightness(0.95); }
 
+/* ============================================================================
+   HUD
+   ============================================================================ */
 .hud-bar { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
 .hud-pill { 
   background: rgba(16, 22, 18, 0.78); border: 1px solid rgba(212,184,114,0.22); 
@@ -222,7 +388,7 @@ button.action:active { background: rgba(46, 58, 48, 0.92); border-color: rgba(21
 }
 
 /* ============================================================================
-   ОБУЧЕНИЕ (НАСТАВНИК)
+   MENTOR
    ============================================================================ */
 .mentor-box {
   position: absolute; bottom: 0; left: 0; right: 0; z-index: 90;
@@ -296,6 +462,9 @@ button.action:active { background: rgba(46, 58, 48, 0.92); border-color: rgba(21
   50% { transform: scale(1.025); box-shadow: 0 0 0 4px rgba(248, 220, 146, 1), 0 0 24px rgba(212,184,114,0.95); }
 }
 
+/* ============================================================================
+   TRUST / STATS
+   ============================================================================ */
 .trust-wrap { margin-bottom: 10px; }
 .trust-label { display: flex; justify-content: space-between; font-size: 11px; color: #c2cec0; margin-bottom: 4px; font-family: 'Inter', Arial, sans-serif; }
 .trust-bar-bg { width: 100%; height: 7px; background: rgba(255,255,255,.1); border-radius: 4px; overflow: hidden; }
@@ -330,6 +499,9 @@ button.action:active { background: rgba(46, 58, 48, 0.92); border-color: rgba(21
 .legend-color.cases { background: #9dcf9f; }
 .legend-color.study { background: #d4b872; }
 
+/* ============================================================================
+   LECTURES
+   ============================================================================ */
 .lecture-content h3 { color: #e2c78e; font-size: 15px; margin: 18px 0 8px 0; font-weight: 600; border-bottom: 1px dashed rgba(212,184,114,0.35); padding-bottom: 4px; font-family: 'Playfair Display', Georgia, serif; }
 .lecture-content p { font-size: 13.5px; line-height: 1.65; margin: 0 0 12px 0; color: #e2ddd1; }
 .lecture-content ul { padding-left: 20px; margin-bottom: 12px; }
@@ -337,7 +509,9 @@ button.action:active { background: rgba(46, 58, 48, 0.92); border-color: rgba(21
 .lecture-content b, .lecture-content strong { color: #f7f1e6; }
 .lecture-content i { color: #a5e2af; }
 
-/* --- ДОСТИЖЕНИЯ (список, прежний стиль: зелёно-золотой) --- */
+/* ============================================================================
+   ACHIEVEMENTS
+   ============================================================================ */
 .ach-list { display: flex; flex-direction: column; gap: 10px; }
 .ach-card {
   background: linear-gradient(160deg, rgba(26, 38, 30, 0.92), rgba(16, 24, 19, 0.96));
@@ -380,7 +554,7 @@ button.action:active { background: rgba(46, 58, 48, 0.92); border-color: rgba(21
 .ach-progress-fill.done { background: linear-gradient(90deg, #8fc99a, #b9e2c0); }
 
 /* ============================================================================
-   ПОПАП ДОСТИЖЕНИЯ (прежний вид: тёмно-зелёный + золото, без вспышек)
+   ACHIEVEMENT POPUP
    ============================================================================ */
 .ach-popup-card {
   position: relative;
@@ -401,9 +575,7 @@ button.action:active { background: rgba(46, 58, 48, 0.92); border-color: rgba(21
   80% { transform: scale(0.98) translateY(2px) rotate(0deg); }
   100% { opacity: 1; transform: scale(1) translateY(0) rotate(0deg); }
 }
-.ach-popup-card .ach-badge-icon {
-  animation: achBadgeBounce 0.85s cubic-bezier(0.34, 1.56, 0.64, 1) 0.12s both;
-}
+.ach-popup-card .ach-badge-icon { animation: achBadgeBounce 0.85s cubic-bezier(0.34, 1.56, 0.64, 1) 0.12s both; }
 @keyframes achBadgeBounce {
   0% { opacity: 0; transform: scale(0.2) rotate(-45deg); box-shadow: 0 0 0 0 rgba(212,184,114,0); }
   60% { opacity: 1; transform: scale(1.22) rotate(12deg); box-shadow: 0 0 0 12px rgba(212,184,114,0.22), 0 0 0 3px rgba(212,184,114,0.12); }
@@ -433,21 +605,10 @@ button.action:active { background: rgba(46, 58, 48, 0.92); border-color: rgba(21
   20% { opacity: 1; }
   100% { left: 130%; opacity: 0; }
 }
-.ach-confetti-layer {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  overflow: hidden;
-  z-index: 1;
-}
+.ach-confetti-layer { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 1; }
 .ach-particle {
-  position: absolute;
-  width: 8px;
-  height: 8px;
-  border-radius: 2px;
-  opacity: 0;
-  top: 42%;
-  left: 50%;
+  position: absolute; width: 8px; height: 8px; border-radius: 2px; opacity: 0;
+  top: 42%; left: 50%;
   animation: particleBurst 0.95s cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
 }
 @keyframes particleBurst {
@@ -457,7 +618,7 @@ button.action:active { background: rgba(46, 58, 48, 0.92); border-color: rgba(21
 }
 
 /* ============================================================================
-   ЯРКИЙ ЭКРАН СЕРИИ («ДЕНЬ В УДАРЕ») — оставляем как есть
+   STREAK
    ============================================================================ */
 .streak-overlay {
   position: fixed; inset: 0; z-index: 9998;
@@ -487,7 +648,6 @@ button.action:active { background: rgba(46, 58, 48, 0.92); border-color: rgba(21
   55% { opacity: 1; transform: scale(1.04) translateY(-6px); }
   100% { opacity: 1; transform: scale(1) translateY(0); }
 }
-
 .streak-particles-layer { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 1; }
 .streak-particle {
   position: absolute; border-radius: 2px; opacity: 0;
@@ -499,7 +659,6 @@ button.action:active { background: rgba(46, 58, 48, 0.92); border-color: rgba(21
   20% { opacity: 1; }
   100% { opacity: 0; transform: translateY(-100px) scale(1.2) rotate(180deg); }
 }
-
 .streak-bubble {
   position: relative; z-index: 3;
   background: linear-gradient(180deg, #fffbe8 0%, #ffeec2 100%);
@@ -519,7 +678,6 @@ button.action:active { background: rgba(46, 58, 48, 0.92); border-color: rgba(21
   content: ''; position: absolute; bottom: -12px; left: 50%; transform: translateX(-50%);
   border-left: 10px solid transparent; border-right: 10px solid transparent; border-top: 12px solid #d97706;
 }
-
 .streak-flame-wrap {
   position: relative; z-index: 2; width: 165px; height: 165px; margin-bottom: 4px;
   display: flex; align-items: center; justify-content: center;
@@ -550,10 +708,7 @@ button.action:active { background: rgba(46, 58, 48, 0.92); border-color: rgba(21
   animation: flameRaysSpin 5s linear infinite;
   opacity: 1;
 }
-@keyframes flameRaysSpin {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
-}
+@keyframes flameRaysSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
 .streak-flame-svg {
   width: 122px; height: 122px; position: relative; z-index: 2;
   filter: drop-shadow(0 8px 20px rgba(0,0,0,0.7)) drop-shadow(0 0 32px rgba(255, 180, 0, 0.95));
@@ -564,7 +719,6 @@ button.action:active { background: rgba(46, 58, 48, 0.92); border-color: rgba(21
   50% { transform: scale(1.1) rotate(2.5deg); }
   100% { transform: scale(1.04) rotate(-1.5deg); }
 }
-
 .streak-number {
   position: relative; z-index: 3;
   font-family: 'Playfair Display', Georgia, serif;
@@ -583,7 +737,6 @@ button.action:active { background: rgba(46, 58, 48, 0.92); border-color: rgba(21
   65% { opacity: 1; transform: scale(1.2); }
   100% { opacity: 1; transform: scale(1); }
 }
-
 .streak-subtitle {
   position: relative; z-index: 3;
   font-family: 'Playfair Display', Georgia, serif;
@@ -593,7 +746,6 @@ button.action:active { background: rgba(46, 58, 48, 0.92); border-color: rgba(21
   text-shadow: 0 0 20px rgba(255, 200, 0, 0.75), 0 2px 10px rgba(0,0,0,0.65);
   animation: streakNumPop 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) 0.25s both;
 }
-
 .streak-week {
   position: relative; z-index: 3;
   display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px;
@@ -626,7 +778,6 @@ button.action:active { background: rgba(46, 58, 48, 0.92); border-color: rgba(21
   0%, 100% { box-shadow: 0 0 14px rgba(255,200,0,0.7), 0 0 0 3px rgba(255,208,0,0.18); transform: scale(1); }
   50% { box-shadow: 0 0 32px rgba(255,220,0,1), 0 0 0 6px rgba(255,208,0,0.3); transform: scale(1.1); }
 }
-
 .streak-btn {
   position: relative; z-index: 3; width: 100%; padding: 16px 18px;
   border-radius: 14px; border: 2px solid #fff6cc;
@@ -657,7 +808,9 @@ button.action:active { background: rgba(46, 58, 48, 0.92); border-color: rgba(21
 }
 .streak-btn:active { transform: scale(0.97); filter: brightness(0.95); }
 
-/* --- ГЛОССАРИЙ --- */
+/* ============================================================================
+   GLOSSARY / SETTINGS / OVERLAYS
+   ============================================================================ */
 .glossary-item { background: rgba(20,27,22,.78); border: 1px solid rgba(212,184,114,.18); border-radius: 10px; padding: 12px; margin-bottom: 10px; color: #ede8dd; backdrop-filter: blur(5px); }
 .glossary-term { font-size: 15px; font-weight: 700; color: #e2c78e; margin-bottom: 4px; font-family: 'Playfair Display', Georgia, serif; }
 .glossary-def { font-size: 13px; line-height: 1.5; color: #dbd6ca; }
@@ -686,10 +839,60 @@ button.action:active { background: rgba(46, 58, 48, 0.92); border-color: rgba(21
 }
 @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
 
+#bottom-nav { position: fixed; bottom: 18px; right: 18px; z-index: 30; display: none; }
+.bottom-nav-btn {
+  width: 46px; height: 46px; border-radius: 50%;
+  background: linear-gradient(145deg, rgba(36,46,39,0.95), rgba(20,27,22,0.98));
+  border: 1px solid rgba(212,184,114,0.55); color: #e3ca91;
+  font-size: 20px; cursor: pointer;
+  box-shadow: 0 6px 18px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.08);
+  display: flex; align-items: center; justify-content: center;
+  transition: transform 0.12s ease; -webkit-tap-highlight-color: transparent;
+}
+.bottom-nav-btn:active { transform: scale(0.94); }
+
+.filter-modal {
+  position: fixed; inset: 0; z-index: 9998;
+  background: rgba(5, 7, 6, 0.75); backdrop-filter: blur(4px);
+  display: none; align-items: flex-end; justify-content: center; padding: 18px;
+}
+.filter-modal-inner {
+  width: 100%; max-width: 420px; background: #1a221c;
+  border: 1px solid rgba(212,184,114,0.45); border-radius: 16px; overflow: hidden;
+  box-shadow: 0 20px 50px rgba(0,0,0,0.75);
+  animation: filterSlideUp 0.28s ease;
+}
+@keyframes filterSlideUp { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: translateY(0); } }
+.filter-modal-title {
+  padding: 16px 18px; font-family: 'Playfair Display', Georgia, serif;
+  font-size: 14px; font-weight: 700; color: #e2c78e; text-transform: uppercase;
+  letter-spacing: 1px; border-bottom: 1px solid rgba(212,184,114,0.2);
+  background: linear-gradient(180deg, rgba(34,48,38,0.9), rgba(20,27,22,0.9));
+}
+#filter-modal-options { max-height: 55vh; overflow-y: auto; }
+
+.tooltip-modal {
+  position: fixed; inset: 0; z-index: 10000;
+  background: rgba(5, 7, 6, 0.85); backdrop-filter: blur(5px);
+  display: none; align-items: center; justify-content: center; padding: 20px;
+}
+.tooltip-inner {
+  width: 100%; max-width: 380px;
+  background: linear-gradient(160deg, #1e2b22 0%, #121b15 100%);
+  border: 1px solid rgba(212,184,114,0.55); border-radius: 16px;
+  padding: 20px 18px 18px;
+  box-shadow: 0 20px 55px rgba(0,0,0,0.8), 0 0 24px rgba(212,184,114,0.18);
+  animation: achSpringPop 0.4s ease both;
+}
+.tooltip-term { font-family: 'Playfair Display', Georgia, serif; font-size: 18px; font-weight: 700; color: #f7e6b5; margin-bottom: 8px; }
+.tooltip-def { font-size: 13.5px; line-height: 1.55; color: #dbd6ca; margin-bottom: 16px; }
+.tooltip-inner .action { margin: 0; text-align: center; }
+
 @media (max-width: 480px) { 
   .app-wrapper { max-width: 100%; max-height: 100dvh; border-radius: 0; } 
   .mentor-avatar { width: 155px; height: 228px; font-size: 76px; }
   .mentor-bubble { font-size: 12px; padding: 11px 12px; }
   .mentor-btn { font-size: 10px; padding: 10px 6px; }
   .app-wrapper.mentor-active .app-content { padding-bottom: 270px; }
+  #bottom-nav { bottom: 14px; right: 14px; }
 }

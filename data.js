@@ -59,24 +59,31 @@ const GLOSSARY = {
 };
 
 // ============================================================================
-// БЛОК 4: ДОСТИЖЕНИЯ (С metric/target ПОД ТЕКУЩИЙ app.js)
+// БЛОК 4: ДОСТИЖЕНИЯ
 // ============================================================================
 const ACHIEVEMENTS = [
   { id: 'first_case', title: 'Первое раскрытое дело', desc: 'Завершите любое дело', icon: '🏆', metric: 'completedCases', target: 1 },
+  { id: 'three_cases', title: 'Опытный практик', desc: 'Раскройте 3 дела', icon: '⚖️', metric: 'completedCases', target: 3 },
+  { id: 'five_cases', title: 'Мастер беседы', desc: 'Раскройте 5 дел', icon: '🎖️', metric: 'completedCases', target: 5 },
   { id: 'all_clues', title: 'Собрал все зацепки', desc: 'Пройдите дело на 100%', icon: '🔍', metric: 'perfectCases', target: 1 },
-  { id: 'five_lectures', title: 'Прочитал 5 лекций', desc: 'Изучите 5 любых лекций', icon: '📚', metric: 'completedLectures', target: 5 },
+  { id: 'three_perfect', title: 'Безупречный детектив', desc: 'Пройдите 3 дела на 100%', icon: '💎', metric: 'perfectCases', target: 3 },
+  { id: 'five_lectures', title: 'Теоретик', desc: 'Изучите 5 лекций', icon: '📚', metric: 'completedLectures', target: 5 },
+  { id: 'all_lectures', title: 'Эрудит', desc: 'Изучите все лекции', icon: '🎓', metric: 'completedLectures', target: 8 },
   { id: 'night_psychologist', title: 'Ночной психолог', desc: 'Зашли в приложение после 3:00 ночи', icon: '🌙', metric: 'night', target: 1 },
-  { id: 'perfect_streak', title: 'Идеальный допрос', desc: 'Соберите все зацепки без единого пустого вопроса', icon: '✨', metric: 'perfectStreak', target: 1 },
+  { id: 'perfect_streak', title: 'Идеальный допрос', desc: 'Соберите все зацепки без пустых вопросов', icon: '✨', metric: 'perfectStreak', target: 1 },
   { id: 'empathy_master', title: 'Мастер эмпатии', desc: 'Достигните 10 уровня эмпатии', icon: '❤️', metric: 'skill_empathy', target: 10 },
-  { id: 'first_medium', title: 'Средняя сложность', desc: 'Раскройте дело среднего уровня', icon: '🎯', metric: 'mediumCases', target: 1 },
-  { id: 'week_streak', title: 'Стабильный практик', desc: 'Проводите приёмы 3 дня', icon: '🔥', metric: 'goalDays', target: 3 }
+  { id: 'intellect_master', title: 'Аналитик', desc: 'Достигните 10 уровня интеллекта', icon: '🧠', metric: 'skill_intellect', target: 10 },
+  { id: 'deduction_master', title: 'Дедуктивный ум', desc: 'Достигните 10 уровня дедукции', icon: '🕵️', metric: 'skill_deduction', target: 10 },
+  { id: 'attention_master', title: 'Наблюдатель', desc: 'Достигните 10 уровня внимания', icon: '👁️', metric: 'skill_attention', target: 10 },
+  { id: 'goal_3_days', title: 'Целеустремлённый', desc: 'Выполните цель дня 3 дня', icon: '📅', metric: 'goalDays', target: 3 },
+  { id: 'medium_case', title: 'Переход на средний', desc: 'Раскройте дело уровня «Средний»', icon: '🔥', metric: 'mediumCases', target: 1 }
 ];
 
 // ============================================================================
-// БЛОК 5: ДЕЛА (CASES)
+// БЛОК 5: ДЕЛА (CASES) — 20 easy, 20 medium, 5 hard
 // ============================================================================
 const CASES = {
-  // ---------------- EASY ----------------
+  // ---------------- EASY (8 основных) ----------------
   'opozdavshiy': {
     level: 'easy', title: 'Опаздывающий жених', clientName: 'Анна Смирнова', image: 'case_groom.jpg', minClues: 3, gender: 'female',
     relatedLecture: 'love_types',
@@ -287,7 +294,297 @@ const CASES = {
     reviewWrong: `Вы выбрали не ту версию. Верный след — Б.`
   },
 
-  // ---------------- MEDIUM ----------------
+  // ---------------- EASY (12 новых) ----------------
+  'first_date': {
+    level: 'easy', title: 'Первое свидание', clientName: 'Илья Петров', image: 'case_first_date.jpg', minClues: 2, gender: 'male',
+    relatedLecture: 'love_types',
+    intro: 'Здравствуйте. Завтра первое свидание с девушкой, которая мне очень нравится. Я уже три часа выбираю рубашку и не могу остановиться. Кажется, если ошибусь — всё пропадёт.',
+    steps: [
+      { prompt: 'Шаг 1. Что вас тревожит?', questions: [
+          { id: 'fd1', text: 'Что именно вы боитесь испортить?', answer: 'Что она увидит, какой я на самом деле неловкий. Я уже нарисовал в голове идеальный образ.', clue: 'idealization_partial', score: 2, skill: 'empathy' },
+          { id: 'fd2', text: 'Вы уже знакомы лично?', answer: 'Нет, мы только переписывались. Она кажется очень идеальной.', clue: null, score: 0, skill: null }
+      ]},
+      { prompt: 'Шаг 2. Что вы чувствуете сейчас?', questions: [
+          { id: 'fd3', text: 'Что вы чувствуете при мысли об отказе?', answer: 'Сильную тревогу. Кажется, что я этого не выдержу.', clue: 'anxiety', score: 2, skill: 'attention' },
+          { id: 'fd4', text: 'Вы обсуждали страх с друзьями?', answer: 'Нет, зачем им это знать.', clue: null, score: 0, skill: null }
+      ]}
+    ],
+    versions: [
+      { id: 'A', text: 'Просто волнение, всё пройдёт.' },
+      { id: 'B', text: 'Идеализация и тревога ожидания: вы боитесь не свидания, а встречи с реальным человеком.' },
+      { id: 'C', text: 'Девушка вас обманывает.' },
+      { id: 'D', text: 'У вас социофобия.' }
+    ],
+    correctVersion: 'B',
+    reviewCorrect: `Вы выбрали Б — верный след. Тревога растёт из идеализации и страха, что реальность не совпадёт с образом.`,
+    reviewWrong: `Вы выбрали не ту версию. Верный след — Б.`
+  },
+  'jealous_chat': {
+    level: 'easy', title: 'Ревность к чату', clientName: 'Кристина Орлова', image: 'case_jealous_chat.jpg', minClues: 2, gender: 'female',
+    relatedLecture: 'will_emotions',
+    intro: 'Здравствуйте. Я увидела, что мой парень лайкнул фото другой девушки. Теперь я не могу успокоиться, проверяю его телефон и представляю измену.',
+    steps: [
+      { prompt: 'Шаг 1. Что вы чувствуете?', questions: [
+          { id: 'jc1', text: 'Что вы чувствуете, когда он ставит лайки?', answer: 'Ревность и злость. Я сразу представляю, что он мне изменяет.', clue: 'jealousy', score: 2, skill: 'empathy' },
+          { id: 'jc2', text: 'Вы говорили с ним об этом?', answer: 'Нет, я просто проверяю телефон, пока он в душе.', clue: null, score: 0, skill: null }
+      ]},
+      { prompt: 'Шаг 2. Как вы снижаете тревогу?', questions: [
+          { id: 'jc3', text: 'Вы проверяете его переписки?', answer: 'Да, каждый вечер. Иначе не успокоюсь.', clue: 'control', score: 2, skill: 'deduction' },
+          { id: 'jc4', text: 'Вы доверяли ему раньше?', answer: 'До этого случая — да.', clue: null, score: 0, skill: null }
+      ]}
+    ],
+    versions: [
+      { id: 'A', text: 'Он действительно изменяет.' },
+      { id: 'B', text: 'Ревность и контроль как попытка снизить тревогу, а не доказательство измены.' },
+      { id: 'C', text: 'Просто удалите его из соцсетей.' },
+      { id: 'D', text: 'У вас паранойя.' }
+    ],
+    correctVersion: 'B',
+    reviewCorrect: `Вы выбрали Б — верный след. Контроль здесь — способ снизить тревогу, вызванную ревностью.`,
+    reviewWrong: `Вы выбрали не ту версию. Верный след — Б.`
+  },
+  'mom_calls': {
+    level: 'easy', title: 'Звонки мамы', clientName: 'Олег Кузнецов', image: 'case_mom_calls.jpg', minClues: 2, gender: 'male',
+    relatedLecture: 'karpman_triangle',
+    intro: 'Здравствуйте. Мама звонит мне по пять раз в день. Я всегда отвечаю, даже на работе. Если не беру трубку — чувствую себя ужасным сыном.',
+    steps: [
+      { prompt: 'Шаг 1. Почему вы отвечаете?', questions: [
+          { id: 'mc1', text: 'Что будет, если вы не ответите?', answer: 'Она обидится и скажет, что я плохой сын. Я не могу этого допустить.', clue: 'responsibility', score: 2, skill: 'empathy' },
+          { id: 'mc2', text: 'Вы живёте с ней?', answer: 'Нет, отдельно, но она всё равно звонит каждый день.', clue: null, score: 0, skill: null }
+      ]},
+      { prompt: 'Шаг 2. Что с вашими границами?', questions: [
+          { id: 'mc3', text: 'Вы пробовали ограничить звонки?', answer: 'Нет, мне кажется, я не имею права. Она всё равно будет звонить.', clue: 'external_locus', score: 2, skill: 'attention' },
+          { id: 'mc4', text: 'Вам это мешает?', answer: 'Да, но я терплю.', clue: null, score: 0, skill: null }
+      ]}
+    ],
+    versions: [
+      { id: 'A', text: 'Мама просто вас любит.' },
+      { id: 'B', text: 'Гиперответственность и внешний локус: вы не чувствуете права на личные границы.' },
+      { id: 'C', text: 'Нужно просто не брать трубку.' },
+      { id: 'D', text: 'У вас зависимость от матери.' }
+    ],
+    correctVersion: 'B',
+    reviewCorrect: `Вы выбрали Б — верный след. Ответственность и ощущение «я не могу иначе» держат вас в постоянном контакте.`,
+    reviewWrong: `Вы выбрали не ту версию. Верный след — Б.`
+  },
+  'friend_loan': {
+    level: 'easy', title: 'Долг другу', clientName: 'Павел Смирнов', image: 'case_friend_loan.jpg', minClues: 2, gender: 'male',
+    relatedLecture: 'karpman_triangle',
+    intro: 'Здравствуйте. Друг занял у меня деньги и не возвращает. Я не могу ему напомнить, боюсь испортить отношения. Коплю обиду, но молчу.',
+    steps: [
+      { prompt: 'Шаг 1. Почему вы молчите?', questions: [
+          { id: 'fl1', text: 'Почему не напомните о долге?', answer: 'Боюсь испортить отношения. Лучше я потерплю.', clue: 'avoidance', score: 2, skill: 'empathy' },
+          { id: 'fl2', text: 'Друг знает, что вы ждёте?', answer: 'Наверное, нет. Я не говорил.', clue: null, score: 0, skill: null }
+      ]},
+      { prompt: 'Шаг 2. Что вы чувствуете к нему?', questions: [
+          { id: 'fl3', text: 'Вы обижаетесь на друга?', answer: 'Да, но не показываю. Сам виноват, что дал.', clue: 'passive', score: 2, skill: 'deduction' },
+          { id: 'fl4', text: 'Вы обсуждали это с кем-то?', answer: 'Нет, стыдно.', clue: null, score: 0, skill: null }
+      ]}
+    ],
+    versions: [
+      { id: 'A', text: 'Друг просто забыл.' },
+      { id: 'B', text: 'Избегание конфликта и пассивная агрессия: вы копите обиду вместо прямого разговора.' },
+      { id: 'C', text: 'Нужно простить и забыть.' },
+      { id: 'D', text: 'Вы слишком мягкий.' }
+    ],
+    correctVersion: 'B',
+    reviewCorrect: `Вы выбрали Б — верный след. Молчание и обида — это пассивная агрессия, а не забота о дружбе.`,
+    reviewWrong: `Вы выбрали не ту версию. Верный след — Б.`
+  },
+  'social_media': {
+    level: 'easy', title: 'Лайки и пустота', clientName: 'Диана Белова', image: 'case_social_media.jpg', minClues: 2, gender: 'female',
+    relatedLecture: 'will_emotions',
+    intro: 'Здравствуйте. Я выкладываю идеальные фото, собираю лайки. Но после этого чувствую пустоту, как будто меня нет настоящей.',
+    steps: [
+      { prompt: 'Шаг 1. Зачем вы это делаете?', questions: [
+          { id: 'sm1', text: 'Зачем вы выкладываете фото?', answer: 'Чтобы все видели, какая у меня идеальная жизнь. Но после лайков становится пусто.', clue: 'public_image', score: 2, skill: 'empathy' },
+          { id: 'sm2', text: 'Вам важно мнение других?', answer: 'Очень. Без лайков я чувствую себя невидимой.', clue: null, score: 0, skill: null }
+      ]},
+      { prompt: 'Шаг 2. Что без телефона?', questions: [
+          { id: 'sm3', text: 'Что вы чувствуете без соцсетей?', answer: 'Пустоту и апатию, как будто я никому не нужна.', clue: 'apathy', score: 2, skill: 'attention' },
+          { id: 'sm4', text: 'У вас есть близкие?', answer: 'Есть, но я им мало рассказываю.', clue: null, score: 0, skill: null }
+      ]}
+    ],
+    versions: [
+      { id: 'A', text: 'Вы просто любите внимание.' },
+      { id: 'B', text: 'Игра на публику и апатия: внешний образ заменяет внутреннюю опору.' },
+      { id: 'C', text: 'У вас зависимость от соцсетей.' },
+      { id: 'D', text: 'Вам нужно удалить аккаунт.' }
+    ],
+    correctVersion: 'B',
+    reviewCorrect: `Вы выбрали Б — верный след. Образ «идеальной жизни» не даёт настоящей опоры, поэтому приходит пустота.`,
+    reviewWrong: `Вы выбрали не ту версию. Верный след — Б.`
+  },
+  'perfect_body': {
+    level: 'easy', title: 'Идеальное тело', clientName: 'Вика Лебедева', image: 'case_perfect_body.jpg', minClues: 2, gender: 'female',
+    relatedLecture: 'character_abilities',
+    intro: 'Здравствуйте. Я не могу пропустить тренировку или съесть лишнее. Если нарушаю — паникую. В последнее время постоянно болит живот и скачет пульс.',
+    steps: [
+      { prompt: 'Шаг 1. Что будет, если вы отступите?', questions: [
+          { id: 'pb1', text: 'Что будет, если пропустите тренировку?', answer: 'Паника. Я чувствую себя толстой и никчёмной.', clue: 'perfectionism', score: 2, skill: 'empathy' },
+          { id: 'pb2', text: 'Вы довольны своим телом?', answer: 'Нет, всегда можно лучше.', clue: null, score: 0, skill: null }
+      ]},
+      { prompt: 'Шаг 2. Как реагирует тело?', questions: [
+          { id: 'pb3', text: 'Как тело реагирует на стресс?', answer: 'Постоянно болит живот и скачет пульс, врачи говорят — нервное.', clue: 'somatic', score: 2, skill: 'attention' },
+          { id: 'pb4', text: 'Вы обсуждали это с врачом?', answer: 'Да, но он сказал, что анализы в норме.', clue: null, score: 0, skill: null }
+      ]}
+    ],
+    versions: [
+      { id: 'A', text: 'Вы просто следите за собой.' },
+      { id: 'B', text: 'Перфекционизм и психосоматика: страх неидеальности уходит в тело.' },
+      { id: 'C', text: 'У вас расстройство пищевого поведения.' },
+      { id: 'D', text: 'Вам нужно меньше тренироваться.' }
+    ],
+    correctVersion: 'B',
+    reviewCorrect: `Вы выбрали Б — верный след. Перфекционизм к телу усиливает тревогу, а она проявляется через тело.`,
+    reviewWrong: `Вы выбрали не ту версию. Верный след — Б.`
+  },
+  'boss_praise': {
+    level: 'easy', title: 'Похвала начальника', clientName: 'Роман Волков', image: 'case_boss_praise.jpg', minClues: 2, gender: 'male',
+    relatedLecture: 'character_abilities',
+    intro: 'Здравствуйте. Меня повысили и хвалят, а я чувствую себя самозванцем. Кажется, что все просто не заметили, что я ничего не умею.',
+    steps: [
+      { prompt: 'Шаг 1. Что вы чувствуете после похвалы?', questions: [
+          { id: 'bp1', text: 'Что вы чувствуете, когда вас хвалят?', answer: 'Неловкость. Кажется, они просто не заметили, что я ничего не умею.', clue: 'impostor_syndrome', score: 2, skill: 'empathy' },
+          { id: 'bp2', text: 'Вы верите в свои успехи?', answer: 'Нет, это просто везение.', clue: null, score: 0, skill: null }
+      ]},
+      { prompt: 'Шаг 2. Как вы относитесь к прошлым достижениям?', questions: [
+          { id: 'bp3', text: 'А ваши прошлые успехи?', answer: 'Это просто повезло. Я не считаю их своими.', clue: 'devaluation_of_success', score: 2, skill: 'attention' },
+          { id: 'bp4', text: 'Вы боитесь провала?', answer: 'Да, постоянно.', clue: null, score: 0, skill: null }
+      ]}
+    ],
+    versions: [
+      { id: 'A', text: 'Вы действительно некомпетентны.' },
+      { id: 'B', text: 'Синдром самозванца и обесценивание успехов.' },
+      { id: 'C', text: 'Вам просто нужно больше учиться.' },
+      { id: 'D', text: 'У вас заниженная самооценка.' }
+    ],
+    correctVersion: 'B',
+    reviewCorrect: `Вы выбрали Б — верный след. Реальные достижения обесцениваются, а похвала вызывает тревогу.`,
+    reviewWrong: `Вы выбрали не ту версию. Верный след — Б.`
+  },
+  'quiet_quarrel': {
+    level: 'easy', title: 'Тихая ссора', clientName: 'Алина Громова', image: 'case_quiet_quarrel.jpg', minClues: 2, gender: 'female',
+    relatedLecture: 'karpman_triangle',
+    intro: 'Здравствуйте. Когда муж делает что-то не так, я просто перестаю с ним разговаривать. Пусть сам догадается. Я не хочу скандала.',
+    steps: [
+      { prompt: 'Шаг 1. Почему вы молчите?', questions: [
+          { id: 'qq1', text: 'Почему вы молчите вместо разговора?', answer: 'Пусть сам догадается. Я не хочу скандала.', clue: 'passive', score: 2, skill: 'empathy' },
+          { id: 'qq2', text: 'Вы говорили прямо о своих чувствах?', answer: 'Нет, он должен понять сам.', clue: null, score: 0, skill: null }
+      ]},
+      { prompt: 'Шаг 2. Что вы чувствуете при попытках помириться?', questions: [
+          { id: 'qq3', text: 'Что вы чувствуете, когда он пытается помириться?', answer: 'Он должен мучиться. Я отстраняюсь, чтобы он понял.', clue: 'isolation', score: 2, skill: 'deduction' },
+          { id: 'qq4', text: 'Вам нравится его вина?', answer: 'В этот момент он внимательнее.', clue: null, score: 0, skill: null }
+      ]}
+    ],
+    versions: [
+      { id: 'A', text: 'Он сам виноват, пусть страдает.' },
+      { id: 'B', text: 'Пассивная агрессия и эмоциональная изоляция вместо прямого разговора.' },
+      { id: 'C', text: 'У вас депрессия.' },
+      { id: 'D', text: 'Вам нужно развестись.' }
+    ],
+    correctVersion: 'B',
+    reviewCorrect: `Вы выбрали Б — верный след. Молчание здесь — наказание и способ контроля, а не защита от скандала.`,
+    reviewWrong: `Вы выбрали не ту версию. Верный след — Б.`
+  },
+  'exam_panic': {
+    level: 'easy', title: 'Паника на экзамене', clientName: 'Ника Соловьёва', image: 'case_exam_panic.jpg', minClues: 2, gender: 'female',
+    relatedLecture: 'will_emotions',
+    intro: 'Здравствуйте. Перед экзаменом я начинаю паниковать. Мне кажется, я всё забыла. Если не знаю точный список вопросов — теряюсь.',
+    steps: [
+      { prompt: 'Шаг 1. Что вы чувствуете перед экзаменом?', questions: [
+          { id: 'ep1', text: 'Что вы чувствуете перед экзаменом?', answer: 'Ужас. Я не знаю, что там будет, и мозг рисует провал.', clue: 'anxiety', score: 2, skill: 'empathy' },
+          { id: 'ep2', text: 'Вы готовились?', answer: 'Да, но мне кажется, этого мало.', clue: null, score: 0, skill: null }
+      ]},
+      { prompt: 'Шаг 2. Что вас успокаивает?', questions: [
+          { id: 'ep3', text: 'Что помогает вам успокоиться?', answer: 'Если я знаю точный список вопросов, мне спокойнее. Без информации я теряюсь.', clue: 'info_deficit', score: 2, skill: 'attention' },
+          { id: 'ep4', text: 'Вы обсуждали это с преподавателем?', answer: 'Нет, стесняюсь.', clue: null, score: 0, skill: null }
+      ]}
+    ],
+    versions: [
+      { id: 'A', text: 'Вы просто плохо готовились.' },
+      { id: 'B', text: 'Тревога из-за дефицита информации и потребности в определённости.' },
+      { id: 'C', text: 'У вас паническое расстройство.' },
+      { id: 'D', text: 'Вам всё равно не сдать.' }
+    ],
+    correctVersion: 'B',
+    reviewCorrect: `Вы выбрали Б — верный след. Тревога растёт, когда нет информации и ясности.`,
+    reviewWrong: `Вы выбрали не ту версию. Верный след — Б.`
+  },
+  'lost_weekend': {
+    level: 'easy', title: 'Потерянные выходные', clientName: 'Максим Орлов', image: 'case_lost_weekend.jpg', minClues: 2, gender: 'male',
+    relatedLecture: 'activity_motives',
+    intro: 'Здравствуйте. В выходные я ничего не хочу. Сплю, листаю ленту и жду понедельника. Раньше были планы, а теперь пустота.',
+    steps: [
+      { prompt: 'Шаг 1. Что вы делаете в выходные?', questions: [
+          { id: 'lw1', text: 'Что вы делаете в выходные?', answer: 'Сплю, листаю ленту, жду понедельника. Ничего не хочется.', clue: 'routine', score: 2, skill: 'empathy' },
+          { id: 'lw2', text: 'Раньше были увлечения?', answer: 'Были, но сейчас не тянет.', clue: null, score: 0, skill: null }
+      ]},
+      { prompt: 'Шаг 2. Есть ли цель?', questions: [
+          { id: 'lw3', text: 'Есть ли у вас цель на будущее?', answer: 'Нет. Работа ради работы, выходные ради ожидания.', clue: 'lack_of_goal', score: 2, skill: 'attention' },
+          { id: 'lw4', text: 'Вам нравится работа?', answer: 'Не особенно, но надо.', clue: null, score: 0, skill: null }
+      ]}
+    ],
+    versions: [
+      { id: 'A', text: 'Вы просто ленивый.' },
+      { id: 'B', text: 'Рутина и потеря смыслообразующей цели.' },
+      { id: 'C', text: 'У вас депрессия.' },
+      { id: 'D', text: 'Нужно завести хобби.' }
+    ],
+    correctVersion: 'B',
+    reviewCorrect: `Вы выбрали Б — верный след. Рутина без цели забирает желание и энергию.`,
+    reviewWrong: `Вы выбрали не ту версию. Верный след — Б.`
+  },
+  'toxic_joke': {
+    level: 'easy', title: 'Шутка про мужчин', clientName: 'Денис Крылов', image: 'case_toxic_joke.jpg', minClues: 2, gender: 'male',
+    relatedLecture: 'conflict_temperament',
+    intro: 'Здравствуйте. Я не говорю о чувствах — это не по-мужски. Всё перевожу в шутку, чтобы никто не подошёл близко. Но внутри пусто.',
+    steps: [
+      { prompt: 'Шаг 1. Почему вы не говорите о чувствах?', questions: [
+          { id: 'tj1', text: 'Почему вы не говорите о чувствах?', answer: 'Это не по-мужски. Будут смеяться, что я тряпка.', clue: 'toxic_masculinity', score: 2, skill: 'empathy' },
+          { id: 'tj2', text: 'Вам кто-то говорил, что это стыдно?', answer: 'С детства: «мужчины не плачут».', clue: null, score: 0, skill: null }
+      ]},
+      { prompt: 'Шаг 2. Как вы держите дистанцию?', questions: [
+          { id: 'tj3', text: 'Как вы держите дистанцию?', answer: 'Шучу или перевожу всё в стёб, чтобы никто не подошёл близко.', clue: 'emotional_distance', score: 2, skill: 'attention' },
+          { id: 'tj4', text: 'У вас есть близкий друг?', answer: 'Нет, я никого не подпускаю.', clue: null, score: 0, skill: null }
+      ]}
+    ],
+    versions: [
+      { id: 'A', text: 'Вы просто весёлый человек.' },
+      { id: 'B', text: 'Гендерные стереотипы и эмоциональная дистанция.' },
+      { id: 'C', text: 'У вас депрессия.' },
+      { id: 'D', text: 'Вам нужно больше общаться.' }
+    ],
+    correctVersion: 'B',
+    reviewCorrect: `Вы выбрали Б — верный след. Стереотип «мужчины не плачут» заставляет скрывать чувства и держать дистанцию.`,
+    reviewWrong: `Вы выбрали не ту версию. Верный след — Б.`
+  },
+  'sick_call': {
+    level: 'easy', title: 'Боль после звонка', clientName: 'Лариса Ветрова', image: 'case_sick_call.jpg', minClues: 2, gender: 'female',
+    relatedLecture: 'will_emotions',
+    intro: 'Здравствуйте. После звонка мамы у меня сжимается живот и начинает болеть голова. Я стала просто не брать трубку, так спокойнее.',
+    steps: [
+      { prompt: 'Шаг 1. Когда появляется боль?', questions: [
+          { id: 'sc1', text: 'Когда болит?', answer: 'После звонка мамы. Живот сжимается, как будто я снова виновата.', clue: 'somatic', score: 2, skill: 'empathy' },
+          { id: 'sc2', text: 'Врачи нашли причину?', answer: 'Нет, анализы в норме.', clue: null, score: 0, skill: null }
+      ]},
+      { prompt: 'Шаг 2. Что вы делаете?', questions: [
+          { id: 'sc3', text: 'Что вы делаете, когда она звонит?', answer: 'Просто не беру трубку. Так спокойнее.', clue: 'avoidance', score: 2, skill: 'attention' },
+          { id: 'sc4', text: 'Вы говорили с мамой о границах?', answer: 'Нет, боюсь её расстроить.', clue: null, score: 0, skill: null }
+      ]}
+    ],
+    versions: [
+      { id: 'A', text: 'У вас проблемы с желудком.' },
+      { id: 'B', text: 'Психосоматика и избегание контакта, который вызывает напряжение.' },
+      { id: 'C', text: 'Мама вас не любит.' },
+      { id: 'D', text: 'Нужно просто выключить телефон.' }
+    ],
+    correctVersion: 'B',
+    reviewCorrect: `Вы выбрали Б — верный след. Тело реагирует на напряжение от контакта, а избегание закрепляет тревогу.`,
+    reviewWrong: `Вы выбрали не ту версию. Верный след — Б.`
+  },
+
+  // ---------------- MEDIUM (6 основных) ----------------
   'maniac': {
     level: 'medium', title: 'Любовь-маньяк', clientName: 'Екатерина Иванова', image: 'case_maniac.jpg', minClues: 3, gender: 'female',
     relatedLecture: 'love_types',
@@ -444,6 +741,344 @@ const CASES = {
     ],
     correctVersion: 'B',
     reviewCorrect: `Вы выбрали Б — верный след. Формула эмоций (П.В. Симонов): Потребность (безопасность) × (Нужная информация - Имеющаяся информация) = Паника.`,
+    reviewWrong: `Вы выбрали не ту версию. Верный след — Б.`
+  },
+
+  // ---------------- MEDIUM (14 новых) ----------------
+  'affair_guilt': {
+    level: 'medium', title: 'Измена и вина', clientName: 'Сергей Лебедев', image: 'case_affair_guilt.jpg', minClues: 3, gender: 'male',
+    relatedLecture: 'karpman_triangle',
+    intro: 'Здравствуйте. Я изменил жене. Она не знает. Я стараюсь не думать, но вина не уходит. Иногда мне кажется, что она сама виновата.',
+    steps: [
+      { prompt: 'Шаг 1. Что вы чувствуете?', questions: [
+          { id: 'ag1', text: 'Что вы чувствуете после измены?', answer: 'Виноват, но стараюсь не думать. Она сама меня довела.', clue: 'external_locus', score: 2, skill: 'empathy' },
+          { id: 'ag2', text: 'Вы расскажете жене?', answer: 'Нет, зачем разрушать семью.', clue: null, score: 0, skill: null }
+      ]},
+      { prompt: 'Шаг 2. Как вы избегаете вины?', questions: [
+          { id: 'ag3', text: 'Как вы избегаете разговора?', answer: 'Ухожу в работу, не смотрю ей в глаза.', clue: 'avoidance', score: 2, skill: 'deduction' },
+          { id: 'ag4', text: 'Как вы относитесь к жене сейчас?', answer: 'Она стала раздражать, я её обесцениваю, чтобы оправдать себя.', clue: 'devaluation', score: 2, skill: 'intellect' }
+      ]}
+    ],
+    versions: [
+      { id: 'A', text: 'Вы просто устали от семьи.' },
+      { id: 'B', text: 'Внешний локус, обесценивание и избегание — защита от вины.' },
+      { id: 'C', text: 'Жена сама виновата.' },
+      { id: 'D', text: 'Вам нужно просто признаться.' }
+    ],
+    correctVersion: 'B',
+    reviewCorrect: `Вы выбрали Б — верный след. Вы перекладываете вину, обесцениваете жену и избегаете разговора.`,
+    reviewWrong: `Вы выбрали не ту версию. Верный след — Б.`
+  },
+  'work_romance': {
+    level: 'medium', title: 'Роман на работе', clientName: 'Марина Ковалёва', image: 'case_work_romance.jpg', minClues: 3, gender: 'female',
+    relatedLecture: 'love_types',
+    intro: 'Здравствуйте. Мне нравится коллега. Я думаю о нём постоянно, но мы общаемся только в соцсетях. Боюсь, что всё разрушится, если подойду ближе.',
+    steps: [
+      { prompt: 'Шаг 1. Что вас привлекает?', questions: [
+          { id: 'wr1', text: 'Что привлекает в коллеге?', answer: 'Он идеальный, единственный, кто меня понимает. Я уже нарисовала образ.', clue: 'idealization', score: 2, skill: 'empathy' },
+          { id: 'wr2', text: 'Вы обсуждали это с подругой?', answer: 'Нет, боюсь осуждения.', clue: null, score: 0, skill: null }
+      ]},
+      { prompt: 'Шаг 2. Почему не подойдёте?', questions: [
+          { id: 'wr3', text: 'Как вы скрываете интерес?', answer: 'Мы общаемся только в соцсетях, чтобы никто не видел.', clue: 'public_image', score: 2, skill: 'deduction' },
+          { id: 'wr4', text: 'Почему не поговорите напрямую?', answer: 'Боюсь разрушить образ и получить отказ.', clue: 'avoidance', score: 2, skill: 'intellect' }
+      ]}
+    ],
+    versions: [
+      { id: 'A', text: 'Это просто влюблённость.' },
+      { id: 'B', text: 'Идеализация, забота об образе и избегание реального контакта.' },
+      { id: 'C', text: 'Коллега вас использует.' },
+      { id: 'D', text: 'Вам нужно уволиться.' }
+    ],
+    correctVersion: 'B',
+    reviewCorrect: `Вы выбрали Б — верный след. Вы влюблены в образ, боитесь реального контакта и прячетесь за соцсетями.`,
+    reviewWrong: `Вы выбрали не ту версию. Верный след — Б.`
+  },
+  'ex_return': {
+    level: 'medium', title: 'Возвращение бывшего', clientName: 'Юлия Соколова', image: 'case_ex_return.jpg', minClues: 3, gender: 'female',
+    relatedLecture: 'love_types',
+    intro: 'Здравствуйте. Бывший предложил снова встретиться. Я не могу отказать: с ним было безопасно. Но я ревную его к новой девушке и боюсь остаться одна.',
+    steps: [
+      { prompt: 'Шаг 1. Почему вы хотите вернуть?', questions: [
+          { id: 'er1', text: 'Почему вы хотите вернуть отношения?', answer: 'С ним было безопасно, я помню только хорошее.', clue: 'idealization_partial', score: 2, skill: 'empathy' },
+          { id: 'er2', text: 'Вы помните причины расставания?', answer: 'Смутно, плохое как-то забылось.', clue: null, score: 0, skill: null }
+      ]},
+      { prompt: 'Шаг 2. Что вас тревожит?', questions: [
+          { id: 'er3', text: 'Что вы чувствуете к его новой девушке?', answer: 'Ревность, хочу проверить, лучше ли она меня.', clue: 'jealousy', score: 2, skill: 'deduction' },
+          { id: 'er4', text: 'Чего вы боитесь одна?', answer: 'Что без него не справлюсь, мне нужна опора.', clue: 'safety_need', score: 2, skill: 'intellect' }
+      ]}
+    ],
+    versions: [
+      { id: 'A', text: 'Возвращайтесь, если любите.' },
+      { id: 'B', text: 'Частичная идеализация, ревность и потребность в безопасности.' },
+      { id: 'C', text: 'Он вас использует.' },
+      { id: 'D', text: 'Вам нужно найти нового партнёра.' }
+    ],
+    correctVersion: 'B',
+    reviewCorrect: `Вы выбрали Б — верный след. Вы помните только хорошее, ревнуете и держитесь за безопасность, а не за реального человека.`,
+    reviewWrong: `Вы выбрали не ту версию. Верный след — Б.`
+  },
+  'control_teen': {
+    level: 'medium', title: 'Контроль над сыном', clientName: 'Наталья Волкова', image: 'case_control_teen.jpg', minClues: 3, gender: 'female',
+    relatedLecture: 'karpman_triangle',
+    intro: 'Здравствуйте. Я проверяю телефон сына-подростка и решаю все его проблемы. Он злится, а я не понимаю, я же стараюсь для него.',
+    steps: [
+      { prompt: 'Шаг 1. Почему вы контролируете?', questions: [
+          { id: 'ct1', text: 'Почему вы проверяете его телефон?', answer: 'Я должна знать, что с ним всё в порядке, иначе не усну.', clue: 'control', score: 2, skill: 'empathy' },
+          { id: 'ct2', text: 'Он знает об этом?', answer: 'Да, он против, но я всё равно проверяю.', clue: null, score: 0, skill: null }
+      ]},
+      { prompt: 'Шаг 2. Что будет, если он ошибётся?', questions: [
+          { id: 'ct3', text: 'Что будет, если он ошибётся?', answer: 'Я сразу спасу, я же мать. Он без меня пропадёт.', clue: 'rescue', score: 2, skill: 'deduction' },
+          { id: 'ct4', text: 'Как вы реагируете на его злость?', answer: 'Не понимаю, я же стараюсь для него. Его чувства меня не волнуют.', clue: 'lack_of_empathy', score: 2, skill: 'intellect' }
+      ]}
+    ],
+    versions: [
+      { id: 'A', text: 'Вы просто заботливая мать.' },
+      { id: 'B', text: 'Тотальный контроль и спасательство, игнорирование чувств сына.' },
+      { id: 'C', text: 'Сын просто манипулирует.' },
+      { id: 'D', text: 'Вам нужно просто больше доверять.' }
+    ],
+    correctVersion: 'B',
+    reviewCorrect: `Вы выбрали Б — верный след. Контроль и спасательство не дают сыну самостоятельности и разрушают контакт.`,
+    reviewWrong: `Вы выбрали не ту версию. Верный след — Б.`
+  },
+  'lost_self': {
+    level: 'medium', title: 'Растворилась в муже', clientName: 'Оксана Орлова', image: 'case_lost_self.jpg', minClues: 3, gender: 'female',
+    relatedLecture: 'karpman_triangle',
+    intro: 'Здравствуйте. Я живу делами мужа. Своих интересов почти не осталось. Я всё решаю за него, а потом чувствую, что между нами стена.',
+    steps: [
+      { prompt: 'Шаг 1. Что осталось от вас?', questions: [
+          { id: 'ls1', text: 'Что осталось от ваших интересов?', answer: 'Почти ничего. Я живу его делами и проблемами.', clue: 'loss_of_self', score: 2, skill: 'empathy' },
+          { id: 'ls2', text: 'Вы работаете?', answer: 'Да, но основное время уходит на дом.', clue: null, score: 0, skill: null }
+      ]},
+      { prompt: 'Шаг 2. Почему вы всё решаете за него?', questions: [
+          { id: 'ls3', text: 'Почему вы всё решаете за него?', answer: 'Если я не спасу, он не справится.', clue: 'rescue', score: 2, skill: 'deduction' },
+          { id: 'ls4', text: 'Что вы чувствуете к нему?', answer: 'Как к проекту. Эмоций почти нет, только забота.', clue: 'emotional_distance', score: 2, skill: 'intellect' }
+      ]}
+    ],
+    versions: [
+      { id: 'A', text: 'Вы просто сильная женщина.' },
+      { id: 'B', text: 'Потеря себя, спасательство и эмоциональная дистанция.' },
+      { id: 'C', text: 'Муж вас не ценит.' },
+      { id: 'D', text: 'Вам нужно развестись.' }
+    ],
+    correctVersion: 'B',
+    reviewCorrect: `Вы выбрали Б — верный след. Вы растворяетесь в муже, спасаете его и теряете эмоциональную близость.`,
+    reviewWrong: `Вы выбрали не ту версию. Верный след — Б.`
+  },
+  'gaslight_light': {
+    level: 'medium', title: 'Ты всё придумала', clientName: 'Ирина Ковалёва', image: 'case_gaslight_light.jpg', minClues: 3, gender: 'female',
+    relatedLecture: 'personality_theory',
+    intro: 'Здравствуйте. В ссорах муж говорит, что я истеричка и всё придумала. Я начинаю верить, что со мной что-то не так.',
+    steps: [
+      { prompt: 'Шаг 1. Что он говорит?', questions: [
+          { id: 'gl1', text: 'Что он говорит, когда вы спорите?', answer: 'Что я истеричка и всё придумала. Я начинаю верить.', clue: 'devaluation', score: 2, skill: 'empathy' },
+          { id: 'gl2', text: 'Вы пытались возразить?', answer: 'Да, но он смеётся и переводит всё в шутку.', clue: null, score: 0, skill: null }
+      ]},
+      { prompt: 'Шаг 2. Кто виноват в ссорах?', questions: [
+          { id: 'gl3', text: 'Кто виноват в ссорах?', answer: 'Я. Он говорит, что это из-за моего характера.', clue: 'external_locus', score: 2, skill: 'deduction' },
+          { id: 'gl4', text: 'Он интересуется вашими чувствами?', answer: 'Нет, ему всё равно, он только обесценивает.', clue: 'lack_of_empathy', score: 2, skill: 'intellect' }
+      ]}
+    ],
+    versions: [
+      { id: 'A', text: 'Вы действительно слишком эмоциональны.' },
+      { id: 'B', text: 'Газлайтинг: обесценивание, перекладывание вины и дефицит эмпатии.' },
+      { id: 'C', text: 'У вас проблемы с памятью.' },
+      { id: 'D', text: 'Муж просто устал.' }
+    ],
+    correctVersion: 'B',
+    reviewCorrect: `Вы выбрали Б — верный след. Вас убеждают, что ваше восприятие неверно, и перекладывают вину.`,
+    reviewWrong: `Вы выбрали не ту версию. Верный след — Б.`
+  },
+  'panic_metro': {
+    level: 'medium', title: 'Паника в метро', clientName: 'Артём Волков', image: 'case_panic_metro.jpg', minClues: 3, gender: 'male',
+    relatedLecture: 'will_emotions',
+    intro: 'Здравствуйте. В метро у меня начинается паника: не хватает воздуха, кажется, что я умру. Врачи говорят, сердце здорово. Я стал избегать поездок.',
+    steps: [
+      { prompt: 'Шаг 1. Когда начинается паника?', questions: [
+          { id: 'pm1', text: 'Когда начинается паника?', answer: 'Когда я не знаю, что будет дальше. В толпе, без связи.', clue: 'info_deficit', score: 2, skill: 'empathy' },
+          { id: 'pm2', text: 'Вы были у кардиолога?', answer: 'Да, сердце в норме.', clue: null, score: 0, skill: null }
+      ]},
+      { prompt: 'Шаг 2. Чего вы боитесь?', questions: [
+          { id: 'pm3', text: 'Чего вы боитесь?', answer: 'Что я останусь один и без помощи. Мне нужна гарантия безопасности.', clue: 'safety_need', score: 2, skill: 'deduction' },
+          { id: 'pm4', text: 'Что вы делаете после приступа?', answer: 'Избегаю метро, хожу пешком.', clue: 'avoidance', score: 2, skill: 'intellect' }
+      ]}
+    ],
+    versions: [
+      { id: 'A', text: 'У вас проблемы с сердцем.' },
+      { id: 'B', text: 'Дефицит информации, потребность в безопасности и избегание.' },
+      { id: 'C', text: 'Вы просто себя накручиваете.' },
+      { id: 'D', text: 'Вам нужно не ездить в метро.' }
+    ],
+    correctVersion: 'B',
+    reviewCorrect: `Вы выбрали Б — верный след. Паника связана с неопределённостью и потребностью в безопасности, а избегание закрепляет страх.`,
+    reviewWrong: `Вы выбрали не ту версию. Верный след — Б.`
+  },
+  'burnout_teacher': {
+    level: 'medium', title: 'Учитель без сил', clientName: 'Елена Смирнова', image: 'case_burnout_teacher.jpg', minClues: 3, gender: 'female',
+    relatedLecture: 'activity_motives',
+    intro: 'Здравствуйте. Я учитель. Раньше любила работу, а теперь всё стало рутиной. Утром апатия, вечером пустота. Я не понимаю, зачем всё это.',
+    steps: [
+      { prompt: 'Шаг 1. Что вы чувствуете утром?', questions: [
+          { id: 'bt1', text: 'Что вы чувствуете утром?', answer: 'Апатию, ничего не хочется. Иду на автомате.', clue: 'apathy', score: 2, skill: 'empathy' },
+          { id: 'bt2', text: 'Раньше было иначе?', answer: 'Да, я горела работой.', clue: null, score: 0, skill: null }
+      ]},
+      { prompt: 'Шаг 2. Что изменилось?', questions: [
+          { id: 'bt3', text: 'Что изменилось в работе?', answer: 'Всё стало рутиной, я просто отрабатываю часы.', clue: 'routine', score: 2, skill: 'deduction' },
+          { id: 'bt4', text: 'Зачем вы работаете?', answer: 'Не знаю. Раньше был смысл, теперь только необходимость.', clue: 'lack_of_goal', score: 2, skill: 'intellect' }
+      ]}
+    ],
+    versions: [
+      { id: 'A', text: 'Вы просто устали, нужен отпуск.' },
+      { id: 'B', text: 'Апатия, рутина и потеря смысла.' },
+      { id: 'C', text: 'Вам нужно уволиться.' },
+      { id: 'D', text: 'У вас депрессия.' }
+    ],
+    correctVersion: 'B',
+    reviewCorrect: `Вы выбрали Б — верный след. Потеря смысла и рутина привели к апатии и выгоранию.`,
+    reviewWrong: `Вы выбрали не ту версию. Верный след — Б.`
+  },
+  'narcissus_partner': {
+    level: 'medium', title: 'Партнёр-нарцисс', clientName: 'Кирилл Миронов', image: 'case_narcissus_partner.jpg', minClues: 3, gender: 'male',
+    relatedLecture: 'personality_theory',
+    intro: 'Здравствуйте. Партнёрша говорит, что со мной невозможно. Я успешен, всё для неё делаю. Она просто истерит. Я окружён идиотами.',
+    steps: [
+      { prompt: 'Шаг 1. Как вы относитесь к себе?', questions: [
+          { id: 'np1', text: 'Как вы относитесь к критике?', answer: 'Я всегда прав, критики — ничтожества.', clue: 'grandiosity', score: 2, skill: 'empathy' },
+          { id: 'np2', text: 'Вы просили прощения?', answer: 'За что? Я не ошибаюсь.', clue: null, score: 0, skill: null }
+      ]},
+      { prompt: 'Шаг 2. Что с эмпатией?', questions: [
+          { id: 'np3', text: 'Вам важно, что чувствует партнёр?', answer: 'Нет, я не понимаю её слёз.', clue: 'lack_of_empathy', score: 2, skill: 'deduction' },
+          { id: 'np4', text: 'Как вы говорите о бывших?', answer: 'Они все были недостойны меня.', clue: 'devaluation', score: 2, skill: 'intellect' }
+      ]}
+    ],
+    versions: [
+      { id: 'A', text: 'Вы жертва неблагодарной партнёрши.' },
+      { id: 'B', text: 'Нарциссические черты: грандиозность, дефицит эмпатии и обесценивание.' },
+      { id: 'C', text: 'У вас биполярное расстройство.' },
+      { id: 'D', text: 'Партнёрша просто хочет денег.' }
+    ],
+    correctVersion: 'B',
+    reviewCorrect: `Вы выбрали Б — верный след. Грандиозность, отсутствие эмпатии и обесценивание — ядро нарциссических черт.`,
+    reviewWrong: `Вы выбрали не ту версию. Верный след — Б.`
+  },
+  'karpman_friend': {
+    level: 'medium', title: 'Спасатель друзей', clientName: 'Антон Громов', image: 'case_karpman_friend.jpg', minClues: 3, gender: 'male',
+    relatedLecture: 'karpman_triangle',
+    intro: 'Здравствуйте. Я всем помогаю, решаю проблемы друзей. Но потом чувствую себя использованным и виноватым. Я не могу отказать.',
+    steps: [
+      { prompt: 'Шаг 1. Почему вы помогаете?', questions: [
+          { id: 'kf1', text: 'Почему вы помогаете всем?', answer: 'Я не могу смотреть, как они страдают. Я спасатель.', clue: 'rescue', score: 2, skill: 'empathy' },
+          { id: 'kf2', text: 'Вы устаёте от этого?', answer: 'Да, но отказать не могу.', clue: null, score: 0, skill: null }
+      ]},
+      { prompt: 'Шаг 2. Что происходит потом?', questions: [
+          { id: 'kf3', text: 'Что происходит после помощи?', answer: 'Меня втягивают в треугольник, я остаюсь виноватым.', clue: 'karpman', score: 2, skill: 'deduction' },
+          { id: 'kf4', text: 'Как вы выражаете обиду?', answer: 'Молчу и обижаюсь, потом делаю всё назло.', clue: 'passive', score: 2, skill: 'intellect' }
+      ]}
+    ],
+    versions: [
+      { id: 'A', text: 'Вы просто добрый человек.' },
+      { id: 'B', text: 'Роль Спасателя в треугольнике Карпмана и пассивная агрессия.' },
+      { id: 'C', text: 'Друзья вами пользуются.' },
+      { id: 'D', text: 'Вам нужно перестать общаться.' }
+    ],
+    correctVersion: 'B',
+    reviewCorrect: `Вы выбрали Б — верный след. Спасательство втягивает в треугольник, а обида выражается пассивно.`,
+    reviewWrong: `Вы выбрали не ту версию. Верный след — Б.`
+  },
+  'perfection_project': {
+    level: 'medium', title: 'Проект на ноль', clientName: 'Светлана Белова', image: 'case_perfection_project.jpg', minClues: 3, gender: 'female',
+    relatedLecture: 'character_abilities',
+    intro: 'Здравствуйте. Я не могу сдать проект, пока не перепроверю каждую деталь. Боюсь, что все увидят, какая я некомпетентная. Из-за этого срываю сроки.',
+    steps: [
+      { prompt: 'Шаг 1. Почему вы переделываете?', questions: [
+          { id: 'pp1', text: 'Почему вы переделываете проект?', answer: 'Пока не идеально, я не сдам. Боюсь, что увидят мою некомпетентность.', clue: 'perfectionism', score: 2, skill: 'empathy' },
+          { id: 'pp2', text: 'Вас хвалят?', answer: 'Да, но я не верю.', clue: null, score: 0, skill: null }
+      ]},
+      { prompt: 'Шаг 2. Что с похвалой и контролем?', questions: [
+          { id: 'pp3', text: 'Что вы чувствуете при похвале?', answer: 'Что я самозванка, просто повезло.', clue: 'impostor_syndrome', score: 2, skill: 'deduction' },
+          { id: 'pp4', text: 'Вы делегируете?', answer: 'Нет, всё контролирую сама, иначе провал.', clue: 'control', score: 2, skill: 'intellect' }
+      ]}
+    ],
+    versions: [
+      { id: 'A', text: 'Вы просто ответственная.' },
+      { id: 'B', text: 'Перфекционизм, синдром самозванца и контроль.' },
+      { id: 'C', text: 'У вас ОКР.' },
+      { id: 'D', text: 'Начальник слишком требователен.' }
+    ],
+    correctVersion: 'B',
+    reviewCorrect: `Вы выбрали Б — верный след. Страх ошибки, обесценивание успехов и тотальный контроль мешают завершить дело.`,
+    reviewWrong: `Вы выбрали не ту версию. Верный след — Б.`
+  },
+  'fear_commitment': {
+    level: 'medium', title: 'Страх серьёзных отношений', clientName: 'Данил Орлов', image: 'case_fear_commitment.jpg', minClues: 3, gender: 'male',
+    relatedLecture: 'love_types',
+    intro: 'Здравствуйте. Как только отношения становятся серьёзными, мне становится скучно. Я ищу новизну и ухожу. Но потом чувствую пустоту.',
+    steps: [
+      { prompt: 'Шаг 1. Что происходит с интересом?', questions: [
+          { id: 'fc1', text: 'Что происходит, когда отношения становятся серьёзными?', answer: 'Мне становится скучно, хочется новизны.', clue: 'newness', score: 2, skill: 'empathy' },
+          { id: 'fc2', text: 'Вы обсуждали это с партнёршей?', answer: 'Нет, я просто ухожу.', clue: null, score: 0, skill: null }
+      ]},
+      { prompt: 'Шаг 2. Как вы держите дистанцию?', questions: [
+          { id: 'fc3', text: 'Как вы держите дистанцию?', answer: 'Не пускаю близко, держу эмоциональную дистанцию.', clue: 'emotional_distance', score: 2, skill: 'deduction' },
+          { id: 'fc4', text: 'Вы избегаете разговоров о будущем?', answer: 'Да, ухожу от любых планов.', clue: 'avoidance', score: 2, skill: 'intellect' }
+      ]}
+    ],
+    versions: [
+      { id: 'A', text: 'Вы просто не встретили ту самую.' },
+      { id: 'B', text: 'Поиск новизны, эмоциональная дистанция и избегание близости.' },
+      { id: 'C', text: 'Вы боитесь ответственности.' },
+      { id: 'D', text: 'Вам нужно больше свободы.' }
+    ],
+    correctVersion: 'B',
+    reviewCorrect: `Вы выбрали Б — верный след. Новизна заменяет близость, а дистанция и избегание не дают отношениям углубиться.`,
+    reviewWrong: `Вы выбрали не ту версию. Верный след — Б.`
+  },
+  'silent_treatment': {
+    level: 'medium', title: 'Молчаливое наказание', clientName: 'Вера Кузнецова', image: 'case_silent_treatment.jpg', minClues: 3, gender: 'female',
+    relatedLecture: 'karpman_triangle',
+    intro: 'Здравствуйте. В ссорах я замолкаю и не разговариваю днями. Пусть почувствует вину. Я чувствую себя жертвой, но ничего не говорю.',
+    steps: [
+      { prompt: 'Шаг 1. Почему вы молчите?', questions: [
+          { id: 'st1', text: 'Почему вы молчите?', answer: 'Пусть почувствует вину. Я не буду ничего говорить.', clue: 'passive', score: 2, skill: 'empathy' },
+          { id: 'st2', text: 'Вы говорили прямо?', answer: 'Нет, он должен сам догадаться.', clue: null, score: 0, skill: null }
+      ]},
+      { prompt: 'Шаг 2. Кто вы в ссоре?', questions: [
+          { id: 'st3', text: 'Кто вы в ссоре?', answer: 'Я жертва, он преследователь, я страдаю.', clue: 'karpman', score: 2, skill: 'deduction' },
+          { id: 'st4', text: 'Что вы делаете?', answer: 'Закрываюсь, никого не подпускаю.', clue: 'isolation', score: 2, skill: 'intellect' }
+      ]}
+    ],
+    versions: [
+      { id: 'A', text: 'Он сам виноват.' },
+      { id: 'B', text: 'Пассивная агрессия, роль Жертвы и изоляция.' },
+      { id: 'C', text: 'У вас депрессия.' },
+      { id: 'D', text: 'Вам нужно развестись.' }
+    ],
+    correctVersion: 'B',
+    reviewCorrect: `Вы выбрали Б — верный след. Молчание — это наказание и роль Жертвы в треугольнике, а изоляция усиливает разрыв.`,
+    reviewWrong: `Вы выбрали не ту версию. Верный след — Б.`
+  },
+  'choleric_road': {
+    level: 'medium', title: 'Ярость на дороге', clientName: 'Виктор Крылов', image: 'case_choleric_road.jpg', minClues: 3, gender: 'male',
+    relatedLecture: 'conflict_temperament',
+    intro: 'Здравствуйте. За рулём я взрываюсь за секунду. Меня бесит, когда подрезают. Могу наорать, потом стыдно, но в следующий раз всё повторяется.',
+    steps: [
+      { prompt: 'Шаг 1. Как быстро вы заводитесь?', questions: [
+          { id: 'cr1', text: 'Как быстро вы заводитесь?', answer: 'Мгновенно. Меня бесит, когда меня подрезают.', clue: 'choleric', score: 2, skill: 'empathy' },
+          { id: 'cr2', text: 'Вы пытались успокоиться?', answer: 'Пробовал считать, но не помогает.', clue: null, score: 0, skill: null }
+      ]},
+      { prompt: 'Шаг 2. Что происходит после вспышки?', questions: [
+          { id: 'cr3', text: 'Долго ли вы злитесь?', answer: 'Нет, но в момент могу всё разнести. Неуравновешен.', clue: 'unbalanced', score: 2, skill: 'deduction' },
+          { id: 'cr4', text: 'Кто виноват?', answer: 'Все вокруг, они специально меня провоцируют.', clue: 'external_locus', score: 2, skill: 'intellect' }
+      ]}
+    ],
+    versions: [
+      { id: 'A', text: 'Вы просто плохой человек.' },
+      { id: 'B', text: 'Холерический темперамент, неуравновешенность и внешний локус.' },
+      { id: 'C', text: 'Вам нужно сменить машину.' },
+      { id: 'D', text: 'У вас биполярное расстройство.' }
+    ],
+    correctVersion: 'B',
+    reviewCorrect: `Вы выбрали B — верный след. Холерик быстро возбуждается, плохо тормозит и винит внешние обстоятельства.`,
     reviewWrong: `Вы выбрали не ту версию. Верный след — Б.`
   },
 
