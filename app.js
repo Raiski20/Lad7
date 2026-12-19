@@ -166,18 +166,37 @@ function playSound(type) {
     gain.gain.setValueAtTime(0.1 * v, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
     osc.connect(gain); gain.connect(audioCtx.destination); osc.start(now); osc.stop(now + 0.1);
   } else if (type === 'achievement') {
-    const playNote = (f, s, d, vol, w) => { const o = audioCtx.createOscillator(); const g = audioCtx.createGain(); o.type = w; o.frequency.setValueAtTime(f, s); g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(vol * v, s + 0.015); g.gain.exponentialRampToValueAtTime(0.001, s + d); o.connect(g); g.connect(audioCtx.destination); o.start(s); o.stop(s + d); };
-    playNote(523.25, now, 0.35, 0.11, 'triangle');
-    playNote(659.25, now + 0.09, 0.38, 0.11, 'triangle');
-    playNote(783.99, now + 0.18, 0.42, 0.12, 'triangle');
-    playNote(1046.50, now + 0.27, 0.65, 0.14, 'sine');
+    const playNote = (f, s, d, vol, w) => {
+      const o = audioCtx.createOscillator(); const g = audioCtx.createGain();
+      o.type = w; o.frequency.setValueAtTime(f, s);
+      g.gain.setValueAtTime(0, s);
+      g.gain.linearRampToValueAtTime(vol * v, s + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.001, s + d);
+      o.connect(g); g.connect(audioCtx.destination); o.start(s); o.stop(s + d);
+    };
+    playNote(392.00, now, 0.30, 0.10, 'triangle');
+    playNote(523.25, now + 0.07, 0.35, 0.11, 'triangle');
+    playNote(659.25, now + 0.14, 0.38, 0.12, 'triangle');
+    playNote(783.99, now + 0.21, 0.42, 0.13, 'triangle');
+    playNote(1046.50, now + 0.29, 0.70, 0.16, 'sine');
+    playNote(1318.51, now + 0.38, 0.85, 0.14, 'sine');
   } else if (type === 'streak') {
-    const playNote = (f, s, d, vol, w) => { const o = audioCtx.createOscillator(); const g = audioCtx.createGain(); o.type = w; o.frequency.setValueAtTime(f, s); g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(vol * v, s + 0.02); g.gain.exponentialRampToValueAtTime(0.001, s + d); o.connect(g); g.connect(audioCtx.destination); o.start(s); o.stop(s + d); };
-    playNote(261.63, now, 0.5, 0.13, 'sine');
-    playNote(392.00, now + 0.1, 0.5, 0.12, 'triangle');
-    playNote(523.25, now + 0.2, 0.6, 0.13, 'triangle');
-    playNote(659.25, now + 0.32, 0.8, 0.14, 'triangle');
-    playNote(783.99, now + 0.45, 1.1, 0.15, 'sine');
+    const playNote = (f, s, d, vol, w) => {
+      const o = audioCtx.createOscillator(); const g = audioCtx.createGain();
+      o.type = w; o.frequency.setValueAtTime(f, s);
+      g.gain.setValueAtTime(0, s);
+      g.gain.linearRampToValueAtTime(vol * v, s + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.001, s + d);
+      o.connect(g); g.connect(audioCtx.destination); o.start(s); o.stop(s + d);
+    };
+    playNote(196.00, now, 0.55, 0.13, 'sine');
+    playNote(261.63, now + 0.08, 0.55, 0.13, 'sine');
+    playNote(392.00, now + 0.16, 0.55, 0.13, 'triangle');
+    playNote(523.25, now + 0.25, 0.65, 0.14, 'triangle');
+    playNote(659.25, now + 0.36, 0.80, 0.15, 'triangle');
+    playNote(783.99, now + 0.48, 1.05, 0.16, 'triangle');
+    playNote(1046.50, now + 0.62, 1.35, 0.18, 'sine');
+    playNote(1318.51, now + 0.78, 1.55, 0.15, 'sine');
   }
 }
 
@@ -209,24 +228,29 @@ function vibrate(type) {
   }
   if (type === 'achievement') {
     if (nav) {
-      nav([28, 45, 38, 45, 65, 55, 110]);
+      nav([30, 35, 40, 35, 50, 40, 65, 45, 85, 50, 110, 55, 150]);
     } else if (tg) {
       tg.impactOccurred('light');
       setTimeout(() => tg.impactOccurred('light'), 70);
       setTimeout(() => tg.impactOccurred('medium'), 150);
-      setTimeout(() => tg.notificationOccurred('success'), 240);
+      setTimeout(() => tg.impactOccurred('medium'), 250);
+      setTimeout(() => tg.impactOccurred('heavy'), 360);
+      setTimeout(() => tg.notificationOccurred('success'), 470);
     }
     return;
   }
   if (type === 'streak') {
     if (nav) {
-      nav([90, 60, 110, 60, 150, 70, 220, 80, 300]);
+      nav([70, 45, 90, 45, 120, 55, 160, 60, 210, 70, 270, 80, 340, 90, 420]);
     } else if (tg) {
       tg.impactOccurred('light');
-      setTimeout(() => tg.impactOccurred('medium'), 110);
-      setTimeout(() => tg.impactOccurred('medium'), 230);
-      setTimeout(() => tg.impactOccurred('heavy'), 380);
-      setTimeout(() => tg.notificationOccurred('success'), 520);
+      setTimeout(() => tg.impactOccurred('light'), 90);
+      setTimeout(() => tg.impactOccurred('medium'), 180);
+      setTimeout(() => tg.impactOccurred('medium'), 290);
+      setTimeout(() => tg.impactOccurred('medium'), 410);
+      setTimeout(() => tg.impactOccurred('heavy'), 540);
+      setTimeout(() => tg.impactOccurred('heavy'), 690);
+      setTimeout(() => tg.notificationOccurred('success'), 840);
     }
   }
 }
@@ -362,19 +386,34 @@ function checkAchievements() {
 }
 
 function spawnAchievementConfetti(container) {
-  const colors = ['#e3ca91', '#d4b872', '#9dcf9f', '#d9ec68', '#f7e6b5', '#c2a25e'];
-  for (let i = 0; i < 18; i++) {
+  const colors = ['#f7e6b5', '#e3ca91', '#d9ec68', '#9dcf9f', '#d4b872', '#fff6d6', '#c2a25e', '#b9e2c0'];
+  const count = 34;
+
+  for (let i = 0; i < count; i++) {
     const p = document.createElement('span');
     p.className = 'ach-particle';
-    const angle = (Math.PI * 2 * i) / 18 + (Math.random() * 0.4 - 0.2);
-    const dist = 70 + Math.random() * 110;
+    const angle = (Math.PI * 2 * i) / count + (Math.random() * 0.5 - 0.25);
+    const dist = 80 + Math.random() * 150;
     p.style.setProperty('--dx', `${Math.cos(angle) * dist}px`);
-    p.style.setProperty('--dy', `${Math.sin(angle) * dist - 20}px`);
-    p.style.setProperty('--rot', `${Math.random() * 360 - 180}deg`);
+    p.style.setProperty('--dy', `${Math.sin(angle) * dist - 30}px`);
+    p.style.setProperty('--rot', `${Math.random() * 720 - 360}deg`);
     p.style.background = colors[i % colors.length];
-    p.style.animationDelay = `${Math.random() * 0.12}s`;
+    p.style.animationDelay = `${Math.random() * 0.16}s`;
+    p.style.animationDuration = `${0.9 + Math.random() * 0.5}s`;
     if (i % 3 === 0) p.style.borderRadius = '50%';
+    if (i % 5 === 0) { p.style.width = '5px'; p.style.height = '12px'; }
     container.appendChild(p);
+  }
+}
+
+function spawnAchievementRays(container) {
+  for (let i = 0; i < 12; i++) {
+    const ray = document.createElement('span');
+    ray.className = 'ach-ray';
+    const angle = (360 / 12) * i;
+    ray.style.transform = `rotate(${angle}deg)`;
+    ray.style.animationDelay = `${0.05 + i * 0.03}s`;
+    container.appendChild(ray);
   }
 }
 
@@ -391,22 +430,26 @@ function showNextAchievement() {
   overlay.className = 'achievement-overlay';
   overlay.innerHTML = `
     <div class="ach-popup-card">
+      <div class="ach-flash"></div>
       <div class="ach-confetti-layer" id="ach-confetti-layer"></div>
+      <div class="ach-rays-layer" id="ach-rays-layer"></div>
       <div class="ach-done-pill" style="margin: 0 auto 10px auto;">Получено</div>
-      <div class="ach-badge-icon" style="width: 58px; height: 58px; font-size: 28px; margin: 0 auto 12px auto;">${ach.icon}</div>
-      <div class="ach-title" style="font-size: 18px; text-align: center; margin-bottom: 6px; color: #f7e6b5;">${ach.title}</div>
+      <div class="ach-badge-icon" style="width: 64px; height: 64px; font-size: 30px; margin: 0 auto 12px auto;">${ach.icon}</div>
+      <div class="ach-title" style="font-size: 19px; text-align: center; margin-bottom: 6px; color: #f7e6b5;">${ach.title}</div>
       <div class="ach-desc" style="text-align: center; margin-bottom: 16px;">${ach.desc}</div>
       <button class="action btn-primary" style="margin: 0; text-align: center;" onclick="closeAchievementPopup()">Отлично!</button>
     </div>
   `;
   document.body.appendChild(overlay);
 
-  const layer = overlay.querySelector('#ach-confetti-layer');
-  if (layer) spawnAchievementConfetti(layer);
+  const confLayer = overlay.querySelector('#ach-confetti-layer');
+  if (confLayer) spawnAchievementConfetti(confLayer);
 
-  setTimeout(() => {
-    if (soundEnabled && navigator.vibrate) navigator.vibrate([20, 35, 45]);
-  }, 240);
+  const raysLayer = overlay.querySelector('#ach-rays-layer');
+  if (raysLayer) spawnAchievementRays(raysLayer);
+
+  setTimeout(() => vibrate('success'), 420);
+  setTimeout(() => vibrate('success'), 760);
 }
 
 function closeAchievementPopup() {
@@ -765,7 +808,6 @@ function completeLecture(id) {
   }
 }
 
-// --- Серия / «День в ударе» ---
 function pluralStreakDays(n) {
   const m10 = n % 10, m100 = n % 100;
   if (m10 === 1 && m100 !== 11) return 'день';
@@ -809,6 +851,24 @@ function registerStreakVisit() {
   return { streak, week: getWeekStripForStreak() };
 }
 
+function spawnStreakParticles(container) {
+  const colors = ['#f7e6b5', '#e3ca91', '#fff6d6', '#d9ec68', '#c2a25e'];
+  for (let i = 0; i < 26; i++) {
+    const p = document.createElement('span');
+    p.className = 'streak-particle';
+    p.style.left = `${8 + Math.random() * 84}%`;
+    p.style.bottom = `${10 + Math.random() * 30}%`;
+    p.style.background = colors[i % colors.length];
+    p.style.animationDelay = `${Math.random() * 1.2}s`;
+    p.style.animationDuration = `${1.4 + Math.random() * 1.4}s`;
+    const size = 4 + Math.random() * 5;
+    p.style.width = `${size}px`;
+    p.style.height = `${size}px`;
+    if (i % 3 === 0) p.style.borderRadius = '50%';
+    container.appendChild(p);
+  }
+}
+
 function showStreakModal(streak, week, onClose) {
   const old = document.querySelector('.streak-overlay');
   if (old) old.remove();
@@ -825,19 +885,21 @@ function showStreakModal(streak, week, onClose) {
 
   overlay.innerHTML = `
     <div class="streak-card">
+      <div class="streak-particles-layer" id="streak-particles-layer"></div>
       <div class="streak-bubble">Так зарождается ударный режим! Завершайте приёмы каждый день, чтобы поддерживать пламя практики.</div>
 
       <div class="streak-flame-wrap">
         <div class="streak-flame-glow"></div>
+        <div class="streak-flame-rays"></div>
         <svg class="streak-flame-svg" viewBox="0 0 100 120" fill="none">
           <defs>
             <linearGradient id="flameOuter" x1="50" y1="0" x2="50" y2="120" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stop-color="#f7e6b5"/>
-              <stop offset="45%" stop-color="#e3ca91"/>
+              <stop offset="0%" stop-color="#fff6d6"/>
+              <stop offset="40%" stop-color="#f0d99c"/>
               <stop offset="100%" stop-color="#c48a3a"/>
             </linearGradient>
             <linearGradient id="flameInner" x1="50" y1="35" x2="50" y2="115" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stop-color="#fff6d6"/>
+              <stop offset="0%" stop-color="#ffffff"/>
               <stop offset="100%" stop-color="#d9ec68"/>
             </linearGradient>
           </defs>
@@ -857,10 +919,15 @@ function showStreakModal(streak, week, onClose) {
 
   document.body.appendChild(overlay);
 
+  const particlesLayer = overlay.querySelector('#streak-particles-layer');
+  if (particlesLayer) spawnStreakParticles(particlesLayer);
+
   playSound('streak');
   vibrate('streak');
 
-  setTimeout(() => { vibrate('win'); }, 650);
+  setTimeout(() => vibrate('win'), 620);
+  setTimeout(() => vibrate('success'), 1150);
+  setTimeout(() => vibrate('win'), 1600);
 
   const btn = overlay.querySelector('#streak-continue-btn');
   btn.addEventListener('click', () => {
