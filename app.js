@@ -342,6 +342,9 @@ function resetAllProgress() {
 }
 
 // ============================================================================
+// ============================================================================
+// ============================================================================
+// ============================================================================
 // БЛОК 5: СИСТЕМА ДОСТИЖЕНИЙ
 // ============================================================================
 function getAchievementMetrics() {
@@ -400,19 +403,60 @@ function checkAchievements() {
 }
 
 function spawnAchievementConfetti(container) {
-  const colors = ['#e3ca91', '#d4b872', '#9dcf9f', '#d9ec68', '#f7e6b5', '#c2a25e'];
-  for (let i = 0; i < 18; i++) {
+  const colors = ['#f7e6b5', '#e3ca91', '#d4b872', '#c2a25e', '#ffd98a', '#fff3d6'];
+  const count = 38;
+  for (let i = 0; i < count; i++) {
     const p = document.createElement('span');
     p.className = 'ach-particle';
-    const angle = (Math.PI * 2 * i) / 18 + (Math.random() * 0.4 - 0.2);
-    const dist = 70 + Math.random() * 110;
+    const angle = (Math.PI * 2 * i) / count + (Math.random() * 0.5 - 0.25);
+    const dist = 80 + Math.random() * 150;
     p.style.setProperty('--dx', `${Math.cos(angle) * dist}px`);
-    p.style.setProperty('--dy', `${Math.sin(angle) * dist - 20}px`);
-    p.style.setProperty('--rot', `${Math.random() * 360 - 180}deg`);
+    p.style.setProperty('--dy', `${Math.sin(angle) * dist - 26}px`);
+    p.style.setProperty('--rot', `${Math.random() * 540 - 270}deg`);
     p.style.background = colors[i % colors.length];
-    p.style.animationDelay = `${Math.random() * 0.12}s`;
+    p.style.animationDelay = `${Math.random() * 0.16}s`;
+    p.style.animationDuration = `${1.1 + Math.random() * 0.5}s`;
     if (i % 3 === 0) p.style.borderRadius = '50%';
+    if (i % 5 === 0) { p.style.width = '7px'; p.style.height = '13px'; }
     container.appendChild(p);
+  }
+}
+
+function playStampSound() {
+  if (!soundEnabled || !audioCtx || sfxVolume <= 0) return;
+  const now = audioCtx.currentTime;
+  const v = sfxVolume;
+
+  const o1 = audioCtx.createOscillator(); const g1 = audioCtx.createGain();
+  o1.type = 'sine';
+  o1.frequency.setValueAtTime(150, now);
+  o1.frequency.exponentialRampToValueAtTime(46, now + 0.2);
+  g1.gain.setValueAtTime(0.32 * v, now);
+  g1.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+  o1.connect(g1); g1.connect(audioCtx.destination);
+  o1.start(now); o1.stop(now + 0.26);
+
+  const o2 = audioCtx.createOscillator(); const g2 = audioCtx.createGain();
+  o2.type = 'triangle';
+  o2.frequency.setValueAtTime(940, now + 0.004);
+  g2.gain.setValueAtTime(0.14 * v, now + 0.004);
+  g2.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+  o2.connect(g2); g2.connect(audioCtx.destination);
+  o2.start(now + 0.004); o2.stop(now + 0.38);
+}
+
+function vibrateStamp() {
+  if (!soundEnabled) return;
+  const tg = window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.HapticFeedback;
+  const nav = navigator.vibrate ? navigator.vibrate.bind(navigator) : null;
+  if (nav) {
+    nav([40, 28, 150, 40, 220, 60, 150]);
+  } else if (tg) {
+    tg.impactOccurred('heavy');
+    setTimeout(() => tg.impactOccurred('heavy'), 80);
+    setTimeout(() => tg.impactOccurred('heavy'), 230);
+    setTimeout(() => tg.impactOccurred('heavy'), 420);
+    setTimeout(() => tg.notificationOccurred('success'), 520);
   }
 }
 
@@ -430,20 +474,21 @@ function showNextAchievement() {
   overlay.innerHTML = `
     <div class="ach-popup-card">
       <div class="ach-confetti-layer" id="ach-confetti-layer"></div>
-      <div class="ach-done-pill" style="margin: 0 auto 10px auto;">Получено</div>
-      <div class="ach-badge-icon" style="width: 58px; height: 58px; font-size: 28px; margin: 0 auto 12px auto;">${ach.icon}</div>
-      <div class="ach-title" style="font-size: 18px; text-align: center; margin-bottom: 6px; color: #f7e6b5;">${ach.title}</div>
-      <div class="ach-desc" style="text-align: center; margin-bottom: 16px;">${ach.desc}</div>
-      <button class="action btn-primary" style="margin: 0; text-align: center;" onclick="closeAchievementPopup()">Отлично!</button>
+      <div class="ach-done-pill">Получено</div>
+      <div class="ach-badge-icon">${ach.icon}</div>
+      <div class="ach-title">${ach.title}</div>
+      <div class="ach-desc">${ach.desc}</div>
+      <button class="action btn-primary ach-btn" onclick="closeAchievementPopup()">Отлично!</button>
     </div>
   `;
   document.body.appendChild(overlay);
 
-  const layer = overlay.querySelector('#ach-confetti-layer');
-  if (layer) spawnAchievementConfetti(layer);
-
-  setTimeout(() => vibrate('success'), 420);
-  setTimeout(() => vibrate('success'), 760);
+  setTimeout(() => {
+    playStampSound();
+    vibrateStamp();
+    const layer = overlay.querySelector('#ach-confetti-layer');
+    if (layer) spawnAchievementConfetti(layer);
+  }, 1250);
 }
 
 function closeAchievementPopup() {
@@ -637,6 +682,7 @@ function openLecture(lectureId) {
   playSound('click'); activeLectureId = lectureId; view = 'lecture'; render();
 }
 
+// ============================================================================
 // ============================================================================
 // БЛОК 7: ЛОГИКА ИГРОВОГО ПРОЦЕССА
 // ============================================================================
@@ -845,21 +891,63 @@ function registerStreakVisit() {
   return { streak, week: getWeekStripForStreak() };
 }
 
-function spawnStreakParticles(container) {
-  const colors = ['#fff275', '#ffd000', '#ff9e00', '#ff6b00', '#d9ec68', '#ffffff'];
-  for (let i = 0; i < 30; i++) {
-    const p = document.createElement('span');
-    p.className = 'streak-particle';
-    p.style.left = `${8 + Math.random() * 84}%`;
-    p.style.bottom = `${8 + Math.random() * 35}%`;
-    p.style.background = colors[i % colors.length];
-    p.style.animationDelay = `${Math.random() * 1.2}s`;
-    p.style.animationDuration = `${1.2 + Math.random() * 1.4}s`;
-    const size = 4 + Math.random() * 6;
-    p.style.width = `${size}px`;
-    p.style.height = `${size}px`;
-    if (i % 3 === 0) p.style.borderRadius = '50%';
-    container.appendChild(p);
+function spawnStreakSnow(container) {
+  const flakes = ['❄', '❅', '❆'];
+  for (let i = 0; i < 22; i++) {
+    const s = document.createElement('span');
+    s.className = 'snowflake';
+    if (i % 5 === 0) s.classList.add('ice');
+    s.textContent = flakes[i % flakes.length];
+    s.style.setProperty('--x', `${4 + Math.random() * 92}%`);
+    s.style.setProperty('--sz', `${7 + Math.random() * 8}px`);
+    s.style.setProperty('--dur', `${7 + Math.random() * 6}s`);
+    s.style.setProperty('--delay', `${Math.random() * 6}s`);
+    s.style.setProperty('--drift', `${-26 + Math.random() * 52}px`);
+    container.appendChild(s);
+  }
+}
+
+function spawnStreakIcicles(container) {
+  const count = 24;
+  for (let i = 0; i < count; i++) {
+    const ic = document.createElement('span');
+    ic.className = 'icicle';
+    const w = 5 + Math.random() * 8;
+    const h = 14 + Math.random() * 50;
+    ic.style.left = `${(i + 0.35 + Math.random() * 0.3) * (100 / count)}%`;
+    ic.style.width = `${w}px`;
+    ic.style.height = `${h}px`;
+    ic.style.animationDelay = `${(Math.random() * 4).toFixed(2)}s`;
+    ic.style.animationDuration = `${(2.8 + Math.random() * 2.4).toFixed(2)}s`;
+    ic.style.setProperty('--drip-delay', `${(Math.random() * 4).toFixed(2)}s`);
+    ic.style.setProperty('--drip-dur', `${(3.2 + Math.random() * 2.6).toFixed(2)}s`);
+    container.appendChild(ic);
+  }
+}
+
+function spawnStreakGarland(garlandEl, lightEl) {
+  const bulbCount = 13;
+  for (let i = 0; i < bulbCount; i++) {
+    const t = i / (bulbCount - 1);
+    const quadY = (1 - t) * (1 - t) * 4 + 2 * (1 - t) * t * 46 + t * t * 4;
+
+    const bulb = document.createElement('span');
+    bulb.className = 'garland-bulb';
+    bulb.style.left = `${t * 100}%`;
+    bulb.style.top = `${quadY + 2}px`;
+    const dur = (1.6 + Math.random() * 1.3).toFixed(2);
+    const del = (Math.random() * 1.8).toFixed(2);
+    bulb.style.animationDuration = `${dur}s`;
+    bulb.style.animationDelay = `${del}s`;
+    garlandEl.appendChild(bulb);
+
+    const spot = document.createElement('span');
+    spot.className = 'garland-spot';
+    spot.style.left = `${t * 100}%`;
+    spot.style.top = `${quadY + 8}px`;
+    spot.style.animationDuration = `${dur}s`;
+    spot.style.animationDelay = `${del}s`;
+    lightEl.appendChild(spot);
   }
 }
 
@@ -867,44 +955,97 @@ function showStreakModal(streak, week, onClose) {
   const old = document.querySelector('.streak-overlay');
   if (old) old.remove();
 
+  const chairSvg = `
+    <svg viewBox="0 0 32 32" aria-hidden="true">
+      <path d="M9 5h14a3 3 0 0 1 3 3v7H6V8a3 3 0 0 1 3-3z"/>
+      <rect x="4" y="13" width="4" height="8" rx="2"/>
+      <rect x="24" y="13" width="4" height="8" rx="2"/>
+      <rect x="6" y="17" width="20" height="6" rx="2"/>
+      <rect x="8" y="23" width="3" height="5" rx="1"/>
+      <rect x="21" y="23" width="3" height="5" rx="1"/>
+    </svg>
+  `;
+
+  const snowflakeSvg = `
+    <svg viewBox="0 0 100 100" aria-hidden="true">
+      <g stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none">
+        <g>
+          <line x1="50" y1="50" x2="50" y2="10"/>
+          <line x1="50" y1="24" x2="43" y2="31"/>
+          <line x1="50" y1="24" x2="57" y2="31"/>
+          <line x1="50" y1="34" x2="44" y2="40"/>
+          <line x1="50" y1="34" x2="56" y2="40"/>
+        </g>
+        <g transform="rotate(60 50 50)">
+          <line x1="50" y1="50" x2="50" y2="10"/>
+          <line x1="50" y1="24" x2="43" y2="31"/>
+          <line x1="50" y1="24" x2="57" y2="31"/>
+          <line x1="50" y1="34" x2="44" y2="40"/>
+          <line x1="50" y1="34" x2="56" y2="40"/>
+        </g>
+        <g transform="rotate(120 50 50)">
+          <line x1="50" y1="50" x2="50" y2="10"/>
+          <line x1="50" y1="24" x2="43" y2="31"/>
+          <line x1="50" y1="24" x2="57" y2="31"/>
+          <line x1="50" y1="34" x2="44" y2="40"/>
+          <line x1="50" y1="34" x2="56" y2="40"/>
+        </g>
+        <g transform="rotate(180 50 50)">
+          <line x1="50" y1="50" x2="50" y2="10"/>
+          <line x1="50" y1="24" x2="43" y2="31"/>
+          <line x1="50" y1="24" x2="57" y2="31"/>
+          <line x1="50" y1="34" x2="44" y2="40"/>
+          <line x1="50" y1="34" x2="56" y2="40"/>
+        </g>
+        <g transform="rotate(240 50 50)">
+          <line x1="50" y1="50" x2="50" y2="10"/>
+          <line x1="50" y1="24" x2="43" y2="31"/>
+          <line x1="50" y1="24" x2="57" y2="31"/>
+          <line x1="50" y1="34" x2="44" y2="40"/>
+          <line x1="50" y1="34" x2="56" y2="40"/>
+        </g>
+        <g transform="rotate(300 50 50)">
+          <line x1="50" y1="50" x2="50" y2="10"/>
+          <line x1="50" y1="24" x2="43" y2="31"/>
+          <line x1="50" y1="24" x2="57" y2="31"/>
+          <line x1="50" y1="34" x2="44" y2="40"/>
+          <line x1="50" y1="34" x2="56" y2="40"/>
+        </g>
+        <circle cx="50" cy="50" r="4" fill="currentColor" stroke="none"/>
+      </g>
+    </svg>
+  `;
+
   const overlay = document.createElement('div');
   overlay.className = 'streak-overlay';
 
   const daysHtml = week.map(day => `
     <div class="streak-day ${day.isToday ? 'is-today' : ''} ${day.completed ? 'done' : ''}">
       <div class="streak-day-label">${day.label}</div>
-      <div class="streak-day-circle">${day.completed ? '✓' : ''}</div>
+      <div class="streak-day-mark">${chairSvg}</div>
     </div>
   `).join('');
 
   overlay.innerHTML = `
     <div class="streak-card">
-      <div class="streak-particles-layer" id="streak-particles-layer"></div>
-      <div class="streak-bubble">Так зарождается ударный режим! Завершайте приёмы каждый день, чтобы поддерживать пламя практики.</div>
-
-      <div class="streak-flame-wrap">
-        <div class="streak-flame-glow"></div>
-        <div class="streak-flame-rays"></div>
-        <svg class="streak-flame-svg" viewBox="0 0 100 120" fill="none">
-          <defs>
-            <linearGradient id="flameOuter" x1="50" y1="0" x2="50" y2="120" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stop-color="#fff275"/>
-              <stop offset="45%" stop-color="#ffb703"/>
-              <stop offset="100%" stop-color="#ff4d00"/>
-            </linearGradient>
-            <linearGradient id="flameInner" x1="50" y1="35" x2="50" y2="115" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stop-color="#ffffff"/>
-              <stop offset="55%" stop-color="#ffe600"/>
-              <stop offset="100%" stop-color="#ff8800"/>
-            </linearGradient>
-          </defs>
-          <path d="M52 6C56 28 76 38 74 68C72 92 58 112 50 114C42 112 28 92 26 68C24 46 40 36 44 18C46 10 50 6 52 6Z" fill="url(#flameOuter)"/>
-          <path d="M50 44C53 56 63 62 61 79C60 93 54 104 50 106C46 104 40 93 39 79C38 66 46 60 48 50C49 46 49 44 50 44Z" fill="url(#flameInner)" opacity="0.98"/>
+      <div class="streak-snow-layer" id="streak-snow-layer"></div>
+      <div class="streak-garland-light" id="streak-garland-light"></div>
+      <div class="streak-icicles" id="streak-icicles"></div>
+      <div class="streak-garland" id="streak-garland">
+        <svg class="garland-wire" viewBox="0 0 400 40" preserveAspectRatio="none">
+          <path d="M0 4 Q200 46 400 4" fill="none" stroke="rgba(255,220,150,0.65)" stroke-width="2"/>
         </svg>
+      </div>
+
+      <div class="streak-emblem">
+        <div class="streak-emblem-glow"></div>
+        <div class="streak-snowflake">${snowflakeSvg}</div>
       </div>
 
       <div class="streak-number">${streak}</div>
       <div class="streak-subtitle">${pluralStreakDays(streak)} в ударе</div>
+
+      <div class="streak-message">Так зарождается ударный режим! Завершайте приёмы каждый день, чтобы поддерживать пламя практики.</div>
 
       <div class="streak-week">${daysHtml}</div>
 
@@ -914,8 +1055,15 @@ function showStreakModal(streak, week, onClose) {
 
   document.body.appendChild(overlay);
 
-  const particlesLayer = overlay.querySelector('#streak-particles-layer');
-  if (particlesLayer) spawnStreakParticles(particlesLayer);
+  const snowLayer = overlay.querySelector('#streak-snow-layer');
+  if (snowLayer) spawnStreakSnow(snowLayer);
+
+  const icLayer = overlay.querySelector('#streak-icicles');
+  if (icLayer) spawnStreakIcicles(icLayer);
+
+  const garlandEl = overlay.querySelector('#streak-garland');
+  const glightEl = overlay.querySelector('#streak-garland-light');
+  if (garlandEl && glightEl) spawnStreakGarland(garlandEl, glightEl);
 
   playSound('streak');
   vibrate('streak');
@@ -923,6 +1071,12 @@ function showStreakModal(streak, week, onClose) {
   setTimeout(() => vibrate('win'), 620);
   setTimeout(() => vibrate('success'), 1150);
   setTimeout(() => vibrate('win'), 1600);
+
+  // Печать красного кресла сегодняшнего дня: удар через ~1.25 с + вибрация-потряхивание
+  setTimeout(() => {
+    playStampSound();
+    vibrateStamp();
+  }, 1250);
 
   const btn = overlay.querySelector('#streak-continue-btn');
   btn.addEventListener('click', () => {
