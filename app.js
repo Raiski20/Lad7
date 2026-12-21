@@ -1156,11 +1156,21 @@ function finishCase() {
     localStorage.setItem('cabinet_tutorial_stage', 'done');
   }
 
+  // Серия всегда учитывается (дата добавляется в cabinet_streak_dates)
   const streakInfo = registerStreakVisit();
 
-  showStreakModal(streakInfo.streak, streakInfo.week, () => {
+  // А показываем модалку только один раз в день
+  const today = getTodayString();
+  const lastShown = localStorage.getItem('cabinet_streak_shown_date') || '';
+
+  if (lastShown !== today) {
+    localStorage.setItem('cabinet_streak_shown_date', today);
+    showStreakModal(streakInfo.streak, streakInfo.week, () => {
+      openCaseMenu();
+    });
+  } else {
     openCaseMenu();
-  });
+  }
 }
 
 function disableTutorial() {
