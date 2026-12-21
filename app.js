@@ -34,26 +34,28 @@ if ('speechSynthesis' in window) {
 // ============================================================================
 // БЛОК 2: ГЛОБАЛЬНЫЕ ПЕРЕМЕННЫЕ И СОСТОЯНИЕ
 // ============================================================================
-let view = 'home'; 
+let view = 'home';
 let activeCaseId = null;
-let activeLectureId = null; 
+let activeLectureId = null;
 let state = null;
 let currentLevelFilter = 'easy';
 let currentLectureFilter = 'base';
 let currentGenderFilter = 'all';
 let currentStatusFilter = 'all';
 let lastWonCaseId = null;
-let lastCompletedLectureId = null; 
+let lastCompletedLectureId = null;
 let achievementQueue = [];
 let tutorialVisible = localStorage.getItem('cabinet_tutorial_done') !== '1';
 let tutorialStage = localStorage.getItem('cabinet_tutorial_stage') || 'study';
+let tutorialStepAcknowledged = {};
+let lastMentorVoiceContext = '';
 let tutorialCongratsCase = null;
 let onboardingDone = true;
 let onboardingStep = 0;
 
 let soundEnabled = localStorage.getItem('cabinet_sound') !== 'false';
 let hasSubscription = localStorage.getItem('sub_active') === '1';
-const TRIAL_CASE_ID = 'maniac'; 
+const TRIAL_CASE_ID = 'maniac';
 
 let bgMusicVolume = parseFloat(localStorage.getItem('cabinet_music_vol') || '0.05');
 let sfxVolume = parseFloat(localStorage.getItem('cabinet_sfx_vol') || '1');
@@ -62,10 +64,6 @@ const root = document.getElementById('app');
 const backBtn = document.getElementById('back-btn');
 const bottomNav = document.getElementById('bottom-nav');
 
-// ============================================================================
-// ============================================================================
-// ============================================================================
-// ============================================================================
 // ============================================================================
 // БЛОК 3: СИСТЕМА ЗВУКА, СИНТЕЗА РЕЧИ И ВИБРАЦИИ
 // ============================================================================
@@ -106,7 +104,7 @@ function initAudio() {
   if (audioCtx) return;
   try {
     audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    if (location.protocol === 'file:') return; // не грузим музыку локально из-за CORS
+    if (location.protocol === 'file:') return;
 
     const tryUrls = ['assets/bg_music.mp3', 'bg_music.mp3'];
     const load = (idx) => {
@@ -147,6 +145,7 @@ function toggleSound() {
   } else { 
     updateMusicVolume();
     if ('speechSynthesis' in window) speechSynthesis.cancel(); 
+    stopMentorVoice();
   }
 }
 
@@ -181,7 +180,7 @@ function playSound(type) {
     gain.gain.setValueAtTime(0.1 * v, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
     osc.connect(gain); gain.connect(audioCtx.destination); osc.start(now); osc.stop(now + 0.1);
   } else if (type === 'achievement') {
-    // Спокойный восходящий аккорд
+    // Спокойный восходящий аккорд (как в прежней версии)
     const playNote = (f, s, d, vol, w) => {
       const o = audioCtx.createOscillator(); const g = audioCtx.createGain();
       o.type = w; o.frequency.setValueAtTime(f, s);
@@ -268,6 +267,35 @@ function vibrate(type) {
     }
   }
 }
+
+// ----------------------------------------------------------------------------
+// Голос наставника — предзаписанные mp3 из assets/voice/mentor/
+// ----------------------------------------------------------------------------
+let mentorVoiceAudio = null;
+
+function playMentorVoice(key) {
+  if (!soundEnabled || sfxVolume <= 0) return;
+  if (!key) return;
+  const path = `assets/voice/mentor/${key}.mp3`;
+  if (mentorVoiceAudio) {
+    try { mentorVoiceAudio.pause(); } catch (e) {}
+    mentorVoiceAudio = null;
+  }
+  const audio = new Audio(path);
+  audio.volume = Math.min(1, 0.9 * sfxVolume);
+  mentorVoiceAudio = audio;
+  audio.play().catch(() => {
+    // Файла нет — тихо игнорируем, текст остаётся на экране
+  });
+}
+
+function stopMentorVoice() {
+  if (mentorVoiceAudio) {
+    try { mentorVoiceAudio.pause(); mentorVoiceAudio.currentTime = 0; } catch (e) {}
+    mentorVoiceAudio = null;
+  }
+}
+
 
 // ============================================================================
 // БЛОК 4: УТИЛИТЫ, ДАННЫЕ, СОБЫТИЯ И 6 СФЕР ДИАГНОСТИКИ
@@ -520,6 +548,7 @@ function isTutorialLocked() {
 }
 
 function render() {
+  stopMentorVoice();
   document.querySelectorAll('.app-wrapper > .mentor-box').forEach(el => el.remove());
 
   if (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.BackButton) {
@@ -583,6 +612,33 @@ function render() {
       wrapper.appendChild(mentorEl);
       wrapper.classList.add('mentor-active');
       wrapper.classList.toggle('tutorial-lock', shouldLock);
+
+      // Озвучка наставника — только если не заблокировано и контекст изменился
+      const blocked =
+        document.getElementById('title-screen') ||
+        document.querySelector('.achievement-overlay');
+
+      const vkey = mentorEl.getAttribute('data-voice-key');
+
+      if (blocked) {
+        // Не озвучиваем, пока открыта заставка или любая модалка
+        lastMentorVoiceContext = '';
+      } else if (vkey) {
+        const contextKey = [
+          vkey, view, activeCaseId || '',
+          state ? state.step : 0,
+          state && state.readyForVersion ? 'r' : '',
+          state && state.pendingEvent ? state.pendingEvent.id : '',
+          tutorialCongratsCase || '',
+          state ? state.clues.size : 0,
+          state ? (state.emptyAsked || 0) : 0
+        ].join('|');
+
+        if (contextKey !== lastMentorVoiceContext) {
+          lastMentorVoiceContext = contextKey;
+          setTimeout(() => playMentorVoice(vkey), 300);
+        }
+      }
     } else {
       wrapper.classList.remove('mentor-active');
       wrapper.classList.remove('tutorial-lock');
@@ -1585,6 +1641,156 @@ function hudBarHtml(allowedTries) {
   `;
 }
 
+// ----------------------------------------------------------------------------
+// Система подсказок наставника: единая функция возвращает { text, voiceKey, stepKey }
+// ----------------------------------------------------------------------------
+function getMentorHint() {
+  if (tutorialCongratsCase) {
+    const c = CASES[tutorialCongratsCase];
+    return {
+      text: `Поздравляю! Вы раскрыли дело «${c.title}» и прошли обучение. Теперь доступны все дела, лекции и разделы!`,
+      voiceKey: `congrats_${tutorialCongratsCase}`,
+      stepKey: `congrats_${tutorialCongratsCase}`
+    };
+  }
+
+  if (view === 'home') {
+    if (tutorialStage === 'study') {
+      return {
+        text: "Привет! Я твой наставник. Начнём с раздела «Изучаю» — там собраны лекции по психологии, типы любви и глоссарий. Пока идёт обучение, нажимай «Продолжить».",
+        voiceKey: 'welcome_study',
+        stepKey: 'home_study'
+      };
+    }
+    return {
+      text: "Отлично! Теперь раздел «Приём» — здесь ты выбираешь дело, знакомишься с клиентом и собираешь улики. Нажми «Продолжить», чтобы перейти к выбору дела.",
+      voiceKey: 'welcome_case',
+      stepKey: 'home_case'
+    };
+  }
+
+  if (view === 'case' && !activeCaseId) {
+    return {
+      text: "Выбери первое дело — «Опаздывающий жених» в уровне «Новичок». Остальные дела откроются после обучения.",
+      voiceKey: 'choose_case',
+      stepKey: 'case_list'
+    };
+  }
+
+  if (view === 'case' && activeCaseId) {
+    if (!state) return null;
+
+    // 1. Случайное событие
+    if (state.pendingEvent) {
+      const ev = state.pendingEvent;
+      const bestIdx = ev.options.reduce((best, opt, i) => opt.effect > ev.options[best].effect ? i : best, 0);
+
+      // При первом событии в деле — сначала обучающая реплика
+      const firstEventKey = `first_event_${activeCaseId}`;
+      if (!tutorialStepAcknowledged[firstEventKey]) {
+        return {
+          text: "Случайное событие — это проверка эмпатии. Правильная реакция повышает доверие, неправильная — снижает. Нажми на правильную реакцию ниже.",
+          voiceKey: 'first_event',
+          stepKey: firstEventKey
+        };
+      }
+
+      return {
+        text: `Случилось событие. Правильная реакция: «${ev.options[bestIdx].text}».`,
+        voiceKey: `event_${ev.id}`,
+        stepKey: `event_${activeCaseId}_${ev.id}`
+      };
+    }
+
+    // 2. Первая улика
+    const firstClueKey = `first_clue_${activeCaseId}`;
+    if (state.clues.size === 1 && !tutorialStepAcknowledged[firstClueKey]) {
+      return {
+        text: "Отлично, первая улика! Улики — это ключевые фразы клиента, которые указывают на психологическую проблему. Они закрывают сферы в карте 6 сфер.",
+        voiceKey: 'first_clue',
+        stepKey: firstClueKey
+      };
+    }
+
+    // 3. Первый пустой вопрос
+    const firstEmptyKey = `first_empty_${activeCaseId}`;
+    if (state.emptyAsked > 0 && !tutorialStepAcknowledged[firstEmptyKey]) {
+      return {
+        text: "Это пустой вопрос — он не даёт улику и не закрывает сферы. Лучше спрашивать про чувства и реакции клиента, а не про факты.",
+        voiceKey: 'first_empty',
+        stepKey: firstEmptyKey
+      };
+    }
+
+    // 4. Несколько улик — про сферы
+    const multiCluesKey = `multi_clues_${activeCaseId}`;
+    if (state.clues.size >= 2 && !tutorialStepAcknowledged[multiCluesKey]) {
+      return {
+        text: "Улики бывают разные: одни указывают на эмоции, другие — на поведение, отношения или защиту. Смотри на карту 6 сфер — она подсказывает, каких сфер ещё не хватает.",
+        voiceKey: 'multi_clues',
+        stepKey: multiCluesKey
+      };
+    }
+
+    // 5. Готов к версии
+    if (state.readyForVersion) {
+      return {
+        text: "Улик собрано достаточно. Нажми «Продолжить» или кнопку «Перейти к выбору версии».",
+        voiceKey: 'ready_version',
+        stepKey: `ready_${activeCaseId}`
+      };
+    }
+
+    // 6. Шаг 0 — интро
+    if (state.step === 0) {
+      return {
+        text: "Клиент уже в кабинете. Нажми «Продолжить» или кнопку «Начать приём».",
+        voiceKey: 'start_interview',
+        stepKey: `intro_${activeCaseId}`
+      };
+    }
+
+    // 7. Вопросы
+    if (state.step === 1 || state.step === 2) {
+      const step = CASES[activeCaseId].steps[state.step - 1];
+      const available = step.questions.filter(q => !state.asked.has(q.id) && q.clue !== null);
+      if (available.length > 0) {
+        return {
+          text: `Правильный вопрос: «${available[0].text}». Нажми на него или на «Продолжить».`,
+          voiceKey: `question_${activeCaseId}_${available[0].id}`,
+          stepKey: `question_${activeCaseId}_${state.step}_${available[0].id}`
+        };
+      }
+      return {
+        text: "Зацепок на этом шаге больше нет. Нажми «Продолжить».",
+        voiceKey: 'no_more_clues',
+        stepKey: `no_more_${activeCaseId}_${state.step}`
+      };
+    }
+
+    // 8. Версия
+    if (state.step === 3) {
+      const correctV = CASES[activeCaseId].versions.find(v => v.id === CASES[activeCaseId].correctVersion);
+      return {
+        text: `Правильная версия: ${correctV.id} — «${correctV.text}». Нажми на неё или на «Продолжить».`,
+        voiceKey: `correct_version_${activeCaseId}`,
+        stepKey: `version_${activeCaseId}`
+      };
+    }
+
+    // 9. Разбор
+    if (state.step === 4) {
+      return {
+        text: "Изучи разбор и нажми «Продолжить» или «Завершить сеанс».",
+        voiceKey: 'review',
+        stepKey: `review_${activeCaseId}`
+      };
+    }
+  }
+
+  return null;
+}
+
 function handleMentorImgError(el) {
   if (el.dataset.tried === '1') {
     el.style.display = 'none';
@@ -1599,73 +1805,28 @@ function getMentorHtml() {
   if (!tutorialVisible) return '';
   if (state && state.failed) return '';
 
-  if (tutorialCongratsCase) {
-    const c = CASES[tutorialCongratsCase];
-    return `
-      <div class="mentor-box">
-        <div class="mentor-avatar">
-          <img src="assets/mentor_shadow.png" alt="Наставник" class="mentor-figure" onerror="handleMentorImgError(this)">
-        </div>
-        <div class="mentor-content">
-          <div class="mentor-bubble">Поздравляю! Вы раскрыли дело «${c.title}» и прошли обучение. Теперь доступны все дела, лекции и разделы!</div>
-          <div class="mentor-actions" style="grid-template-columns: 1fr;">
-            <button class="mentor-btn ok" onclick="finishTutorialCongrats()">Продолжить</button>
-          </div>
-        </div>
-      </div>
-    `;
-  }
+  const hint = getMentorHint();
+  if (!hint) return '';
+  if (tutorialStepAcknowledged[hint.stepKey]) return '';
 
-  let text = '';
-
-  if (view === 'home') {
-    if (tutorialStage === 'study') {
-      text = "Привет! Я твой наставник. Начнём с раздела «Изучаю» — там собраны лекции по психологии, типы любви и глоссарий. Пока идёт обучение, нажимай «Продолжить».";
-    } else {
-      text = "Отлично! Теперь раздел «Приём» — здесь ты выбираешь дело, знакомишься с клиентом и собираешь улики. Нажми «Продолжить», чтобы перейти к выбору дела.";
-    }
-  } else if (view === 'case' && !activeCaseId) {
-    text = "Выбери первое дело — «Опаздывающий жених» в уровне «Новичок». Остальные дела откроются после обучения.";
-  } else if (view === 'case' && activeCaseId) {
-    if (!state) return '';
-
-    if (state.pendingEvent) {
-      const ev = state.pendingEvent;
-      const bestIdx = ev.options.reduce((best, opt, i) => opt.effect > ev.options[best].effect ? i : best, 0);
-      text = `Случилось событие. Правильная реакция: «${ev.options[bestIdx].text}».`;
-    } else if (state.readyForVersion) {
-      text = "Улик собрано достаточно. Нажми «Продолжить» или кнопку «Перейти к выбору версии».";
-    } else if (state.step === 0) {
-      text = "Клиент уже в кабинете. Нажми «Продолжить» или кнопку «Начать приём».";
-    } else if (state.step === 1 || state.step === 2) {
-      const step = CASES[activeCaseId].steps[state.step - 1];
-      const available = step.questions.filter(q => !state.asked.has(q.id) && q.clue !== null);
-      if (available.length > 0) {
-        text = `Правильный вопрос: «${available[0].text}». Нажми на него или на «Продолжить».`;
-      } else {
-        text = "Зацепок на этом шаге больше нет. Нажми «Продолжить».";
-      }
-    } else if (state.step === 3) {
-      const correctV = CASES[activeCaseId].versions.find(v => v.id === CASES[activeCaseId].correctVersion);
-      text = `Правильная версия: ${correctV.id} — «${correctV.text}». Нажми на неё или на «Продолжить».`;
-    } else if (state.step === 4) {
-      text = "Изучи разбор и нажми «Продолжить» или «Завершить сеанс».";
-    }
-  }
-
-  if (!text) return '';
+  const isCongrats = !!tutorialCongratsCase;
 
   return `
-    <div class="mentor-box">
+    <div class="mentor-box" data-voice-key="${hint.voiceKey}">
       <div class="mentor-avatar">
         <img src="assets/mentor_shadow.png" alt="Наставник" class="mentor-figure" onerror="handleMentorImgError(this)">
       </div>
       <div class="mentor-content">
-        <div class="mentor-bubble">${text}</div>
-        <div class="mentor-actions">
-          <button class="mentor-btn skip" onclick="disableTutorial()">Отказаться от обучения</button>
-          <button class="mentor-btn ok" onclick="acknowledgeTutorialStep()">Продолжить</button>
-        </div>
+        <div class="mentor-bubble">${hint.text}</div>
+        ${isCongrats
+          ? `<div class="mentor-actions" style="grid-template-columns: 1fr;">
+               <button class="mentor-btn ok" onclick="finishTutorialCongrats()">Продолжить</button>
+             </div>`
+          : `<div class="mentor-actions">
+               <button class="mentor-btn skip" onclick="disableTutorial()">Отказаться от обучения</button>
+               <button class="mentor-btn ok" onclick="acknowledgeTutorialStep()">Продолжить</button>
+             </div>`
+        }
       </div>
     </div>
   `;
@@ -1678,6 +1839,7 @@ function acknowledgeTutorialStep() {
   }
   if (!tutorialVisible) return;
 
+  // Главная
   if (view === 'home') {
     if (tutorialStage === 'study') {
       tutorialStage = 'case_btn';
@@ -1686,7 +1848,6 @@ function acknowledgeTutorialStep() {
       render();
       return;
     }
-    // Для case_btn, case_list или done — открываем список дел
     tutorialStage = 'case_list';
     localStorage.setItem('cabinet_tutorial_stage', tutorialStage);
     playSound('click');
@@ -1694,24 +1855,42 @@ function acknowledgeTutorialStep() {
     return;
   }
 
+  // Список дел
   if (view === 'case' && !activeCaseId) {
     playSound('click');
     startCase('opozdavshiy');
     return;
   }
 
-  if (view === 'case' && activeCaseId && state) {
+  // Внутри дела
+  const hint = getMentorHint();
+  if (!hint) return;
+
+  // Информационные шаги — просто закрываем подсказку, состояние игры не меняем
+  const infoSteps = ['first_clue', 'first_empty', 'multi_clues', 'first_event'];
+  if (infoSteps.some(s => hint.stepKey.startsWith(s))) {
+    tutorialStepAcknowledged[hint.stepKey] = true;
+    playSound('click');
+    render();
+    return;
+  }
+
+  // Действующие шаги — выполняем соответствующее действие
+  if (state && view === 'case' && activeCaseId) {
     if (state.pendingEvent) {
       const ev = state.pendingEvent;
       const bestIdx = ev.options.reduce((best, opt, i) => opt.effect > ev.options[best].effect ? i : best, 0);
+      tutorialStepAcknowledged[hint.stepKey] = true;
       resolveEvent(bestIdx);
       return;
     }
     if (state.readyForVersion) {
+      tutorialStepAcknowledged[hint.stepKey] = true;
       goToVersion();
       return;
     }
     if (state.step === 0) {
+      tutorialStepAcknowledged[hint.stepKey] = true;
       startInterview();
       return;
     }
@@ -1719,15 +1898,18 @@ function acknowledgeTutorialStep() {
       const step = CASES[activeCaseId].steps[state.step - 1];
       const available = step.questions.filter(q => !state.asked.has(q.id) && q.clue !== null);
       if (available.length > 0) {
+        tutorialStepAcknowledged[hint.stepKey] = true;
         ask(available[0].id);
       }
       return;
     }
     if (state.step === 3) {
+      tutorialStepAcknowledged[hint.stepKey] = true;
       chooseVersion(CASES[activeCaseId].correctVersion);
       return;
     }
     if (state.step === 4) {
+      tutorialStepAcknowledged[hint.stepKey] = true;
       finishCase();
       return;
     }
@@ -1740,39 +1922,45 @@ function applyTutorialHighlight() {
   if (state && state.failed) return;
   if (tutorialCongratsCase) return;
 
+  const hint = getMentorHint();
+  if (!hint) return;
+  if (tutorialStepAcknowledged[hint.stepKey]) return;
+
+  // Информационные шаги — не подсвечиваем ничего (пользователь читает текст)
+  const infoSteps = ['first_clue', 'first_empty', 'multi_clues', 'first_event'];
+  if (infoSteps.some(s => hint.stepKey.startsWith(s))) return;
+
   let target = null;
+  const vkey = hint.voiceKey || '';
 
-  if (view === 'home') {
-    target = tutorialStage === 'study' 
-      ? document.getElementById('btn-menu-study') 
-      : document.getElementById('btn-menu-case');
-  } else if (view === 'case' && !activeCaseId) {
+  if (vkey === 'welcome_study') {
+    target = document.getElementById('btn-menu-study');
+  } else if (vkey === 'welcome_case') {
+    target = document.getElementById('btn-menu-case');
+  } else if (vkey === 'choose_case') {
     target = document.getElementById('case-card-opozdavshiy') || document.querySelector('.case-card');
-  } else if (view === 'case' && activeCaseId) {
-    if (!state) return;
-
-    if (state.step === 0) {
-      target = document.getElementById('btn-start-interview');
-    } else if (state.pendingEvent) {
-      const ev = state.pendingEvent;
+  } else if (vkey === 'start_interview') {
+    target = document.getElementById('btn-start-interview');
+  } else if (vkey === 'ready_version') {
+    target = document.getElementById('btn-go-version');
+  } else if (vkey === 'no_more_clues') {
+    target = null;
+  } else if (vkey === 'review') {
+    target = document.getElementById('btn-finish-case');
+  } else if (vkey.startsWith('event_')) {
+    const ev = state && state.pendingEvent;
+    if (ev) {
       const bestIdx = ev.options.reduce((best, opt, i) => opt.effect > ev.options[best].effect ? i : best, 0);
       const btns = document.querySelectorAll('.e-btn');
       target = btns[bestIdx] || btns[0];
-    } else if (state.readyForVersion) {
-      target = document.getElementById('btn-go-version');
-    } else if (state.step === 1 || state.step === 2) {
-      const step = CASES[activeCaseId].steps[state.step - 1];
-      const available = step.questions.filter(q => !state.asked.has(q.id) && q.clue !== null);
-      if (available.length > 0) {
-        target = document.querySelector(`.q-btn[data-qid="${available[0].id}"]`);
-      }
-      if (!target) target = document.querySelector('.q-btn');
-    } else if (state.step === 3) {
-      const correctId = CASES[activeCaseId].correctVersion;
-      target = document.querySelector(`.v-btn[data-vid="${correctId}"]`) || document.querySelector('.v-btn');
-    } else if (state.step === 4) {
-      target = document.getElementById('btn-finish-case');
     }
+  } else if (vkey.startsWith('question_')) {
+    const parts = vkey.split('_');
+    const qid = parts.slice(2).join('_');
+    target = document.querySelector(`.q-btn[data-qid="${qid}"]`) || document.querySelector('.q-btn');
+  } else if (vkey.startsWith('correct_version_')) {
+    const correctId = CASES[activeCaseId].correctVersion;
+    target = document.querySelector(`.v-btn[data-vid="${correctId}"]`) || document.querySelector('.v-btn');
   }
 
   if (target) target.classList.add('tutorial-pulse');
@@ -1866,6 +2054,7 @@ function renderEvent() {
       <div class="client" style="margin-bottom: 14px; color:#f0ece2; font-size:14px; line-height:1.5;">${evText}</div>
       ${optionsHtml}
     </div>
+    ${getMentorHtml()}
   `;
 }
 
