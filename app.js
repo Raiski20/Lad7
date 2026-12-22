@@ -1235,7 +1235,7 @@ function renderHome() {
   if (skills.deduction > maxVal) { maxVal = skills.deduction; topSkill = "Дедукция"; }
   if (skills.empathy > maxVal) { maxVal = skills.empathy; topSkill = "Эмпатия"; }
   if (skills.attention > maxVal) { maxVal = skills.attention; topSkill = "Внимание"; }
-  
+
   const term = (typeof PSY_TERMS !== 'undefined' && PSY_TERMS.length > 0) ? PSY_TERMS[today.getDate() % PSY_TERMS.length] : { term: "Рефлексия", def: "Осознание и анализ собственных мыслей и действий." };
   const tip = (typeof PSY_TIPS !== 'undefined' && PSY_TIPS.length > 0) ? PSY_TIPS[today.getDate() % PSY_TIPS.length] : "Слушайте клиента внимательно.";
 
@@ -1382,7 +1382,7 @@ function renderCaseMenu() {
   root.innerHTML = `${tabsHtml}${filtersHtml}<div>${casesHtml || '<div class="card" style="text-align:center;">По вашему фильтру дел нет</div>'}</div>${getMentorHtml()}`;
 }
 
-function renderStudy() { 
+function renderStudy() {
   const completedLectures = JSON.parse(localStorage.getItem('cabinet_completed_lectures') || '[]');
   const filteredLectures = Object.keys(LECTURES).filter(id => LECTURES[id].level === currentLectureFilter);
   const tabsHtml = `
@@ -1403,12 +1403,12 @@ function renderStudy() {
     }
     return `<div class="${cardClass}" onclick="openLecture('${id}')" style="cursor: pointer;">${stampHtml}<div class="case-card-img" style="background-image: url('assets/${lec.image}'), url('${lec.image}');"></div><div class="case-card-content"><div class="case-card-title">${lec.title}</div><div class="case-card-info">Лекция</div></div></div>`;
   }).join('');
-  
+
   const glossaryBtn = `
     <button class="action" onclick="openGlossary()" style="text-align:center; margin-top:0; margin-bottom:16px; background:rgba(212,184,114,0.14); border-color:#d4b872; color:#f0dfb8;">
       📖 Открыть глоссарий
     </button>`;
-  
+
   root.innerHTML = `
     <div class="card">
       <h2 style="font-size:17px;color:#f3ede2;margin:0 0 12px 0;">Библиотека</h2>
@@ -1652,7 +1652,7 @@ function hudBarHtml(allowedTries) {
 }
 
 // ----------------------------------------------------------------------------
-// Система подсказок наставника: единая функция возвращает { text, voiceKey, stepKey }
+// Система подсказок наставника: { text, voiceKey, stepKey }
 // ----------------------------------------------------------------------------
 function getMentorHint() {
   if (tutorialCongratsCase) {
@@ -1695,7 +1695,6 @@ function getMentorHint() {
       const ev = state.pendingEvent;
       const bestIdx = ev.options.reduce((best, opt, i) => opt.effect > ev.options[best].effect ? i : best, 0);
 
-      // При первом событии в деле — сначала обучающая реплика
       const firstEventKey = `first_event_${activeCaseId}`;
       if (!tutorialStepAcknowledged[firstEventKey]) {
         return {
@@ -1716,7 +1715,7 @@ function getMentorHint() {
     const firstClueKey = `first_clue_${activeCaseId}`;
     if (state.clues.size === 1 && !tutorialStepAcknowledged[firstClueKey]) {
       return {
-        text: "Отлично, первая улика! Улики — это ключевые фразы клиента, которые указывают на психологическую проблему. Они закрывают сферы в карте 6 сфер.",
+        text: "Отлично, первая улика! Улики — это ключевые фразы клиента, которые указывают на психологическую проблему. Они закрывают сферы в карте 6 сфер. Нажми «Продолжить».",
         voiceKey: 'first_clue',
         stepKey: firstClueKey
       };
@@ -1726,7 +1725,7 @@ function getMentorHint() {
     const firstEmptyKey = `first_empty_${activeCaseId}`;
     if (state.emptyAsked > 0 && !tutorialStepAcknowledged[firstEmptyKey]) {
       return {
-        text: "Это пустой вопрос — он не даёт улику и не закрывает сферы. Лучше спрашивать про чувства и реакции клиента, а не про факты.",
+        text: "Это пустой вопрос — он не даёт улику и не закрывает сферы. Лучше спрашивать про чувства и реакции клиента, а не про факты. Нажми «Продолжить».",
         voiceKey: 'first_empty',
         stepKey: firstEmptyKey
       };
@@ -1736,7 +1735,7 @@ function getMentorHint() {
     const multiCluesKey = `multi_clues_${activeCaseId}`;
     if (state.clues.size >= 2 && !tutorialStepAcknowledged[multiCluesKey]) {
       return {
-        text: "Улики бывают разные: одни указывают на эмоции, другие — на поведение, отношения или защиту. Смотри на карту 6 сфер — она подсказывает, каких сфер ещё не хватает.",
+        text: "Улики бывают разные: одни указывают на эмоции, другие — на поведение, отношения или защиту. Смотри на карту 6 сфер — она подсказывает, каких сфер ещё не хватает. Нажми «Продолжить».",
         voiceKey: 'multi_clues',
         stepKey: multiCluesKey
       };
@@ -1745,7 +1744,7 @@ function getMentorHint() {
     // 5. Готов к версии
     if (state.readyForVersion) {
       return {
-        text: "Улик собрано достаточно. Нажми «Продолжить» или кнопку «Перейти к выбору версии».",
+        text: "Улик собрано достаточно. Нажми кнопку «Перейти к выбору версии».",
         voiceKey: 'ready_version',
         stepKey: `ready_${activeCaseId}`
       };
@@ -1754,7 +1753,7 @@ function getMentorHint() {
     // 6. Шаг 0 — интро
     if (state.step === 0) {
       return {
-        text: "Клиент уже в кабинете. Нажми «Продолжить» или кнопку «Начать приём».",
+        text: "Клиент уже в кабинете. Нажми «Начать приём».",
         voiceKey: 'start_interview',
         stepKey: `intro_${activeCaseId}`
       };
@@ -1766,7 +1765,7 @@ function getMentorHint() {
       const available = step.questions.filter(q => !state.asked.has(q.id) && q.clue !== null);
       if (available.length > 0) {
         return {
-          text: `Правильный вопрос: «${available[0].text}». Нажми на него или на «Продолжить».`,
+          text: `Правильный вопрос: «${available[0].text}». Нажми на него.`,
           voiceKey: `question_${activeCaseId}_${available[0].id}`,
           stepKey: `question_${activeCaseId}_${state.step}_${available[0].id}`
         };
@@ -1782,7 +1781,7 @@ function getMentorHint() {
     if (state.step === 3) {
       const correctV = CASES[activeCaseId].versions.find(v => v.id === CASES[activeCaseId].correctVersion);
       return {
-        text: `Правильная версия: ${correctV.id} — «${correctV.text}». Нажми на неё или на «Продолжить».`,
+        text: `Правильная версия: ${correctV.id} — «${correctV.text}». Нажми на неё.`,
         voiceKey: `correct_version_${activeCaseId}`,
         stepKey: `version_${activeCaseId}`
       };
@@ -1791,7 +1790,7 @@ function getMentorHint() {
     // 9. Разбор
     if (state.step === 4) {
       return {
-        text: "Изучи разбор и нажми «Продолжить» или «Завершить сеанс».",
+        text: "Изучи разбор и нажми «Завершить сеанс».",
         voiceKey: 'review',
         stepKey: `review_${activeCaseId}`
       };
@@ -1885,7 +1884,7 @@ function acknowledgeTutorialStep() {
     return;
   }
 
-  // Действующие шаги — выполняем соответствующее действие
+  // Действующие шаги
   if (state && view === 'case' && activeCaseId) {
     if (state.pendingEvent) {
       const ev = state.pendingEvent;
@@ -1936,7 +1935,7 @@ function applyTutorialHighlight() {
   if (!hint) return;
   if (tutorialStepAcknowledged[hint.stepKey]) return;
 
-  // Информационные шаги — не подсвечиваем ничего (пользователь читает текст)
+  // Информационные шаги — не подсвечиваем ничего
   const infoSteps = ['first_clue', 'first_empty', 'multi_clues', 'first_event'];
   if (infoSteps.some(s => hint.stepKey.startsWith(s))) return;
 
@@ -1986,13 +1985,13 @@ function renderCase() {
   if (state.step === 4) return renderReview();
 }
 
-function renderIntro() { 
+function renderIntro() {
   root.innerHTML = `
     ${clientBrief()}
     ${renderDiagnosisGrid(activeCaseId, true)}
     <button id="btn-start-interview" class="action btn-primary" onclick="startInterview()">Начать приём</button>
     ${getMentorHtml()}
-  `; 
+  `;
 }
 
 function renderQuestion(stepNum) {
@@ -2014,7 +2013,7 @@ function renderQuestion(stepNum) {
 
   const step = CASES[activeCaseId].steps[stepNum - 1];
   let allowedTries = step.questions.filter(q => q.clue !== null).length;
-  if (allowedTries === 0) allowedTries = 1; 
+  if (allowedTries === 0) allowedTries = 1;
   const availableQuestions = step.questions.filter(q => !state.asked.has(q.id));
 
   const historyHtml = state.history.map((h, i) => {
@@ -2032,7 +2031,7 @@ function renderQuestion(stepNum) {
   `}).join('');
 
   const buttons = availableQuestions.map(q => `<button class="action q-btn" data-qid="${q.id}" onclick="ask('${q.id}', this)">${q.text}</button>`).join('');
-  
+
   root.innerHTML = `
     ${clientBrief()}
     ${hudBarHtml(allowedTries)}
@@ -2054,7 +2053,7 @@ function renderEvent() {
   const gender = CASES[activeCaseId].gender;
   const clientWord = gender === 'female' ? 'Клиентка' : 'Клиент';
   let evText = ev.text.replace(/Клиент/g, clientWord);
-  
+
   const optionsHtml = ev.options.map((opt, index) => `<button class="action e-btn" data-eidx="${index}" onclick="resolveEvent(${index})">${opt.text}</button>`).join('');
   root.innerHTML = `
     ${clientBrief()}
@@ -2079,8 +2078,8 @@ function renderFail() {
   `;
 }
 
-function renderVersion() { 
-  const buttons = CASES[activeCaseId].versions.map(v => `<button class="action v-btn" data-vid="${v.id}" onclick="chooseVersion('${v.id}')">${v.text}</button>`).join(''); 
+function renderVersion() {
+  const buttons = CASES[activeCaseId].versions.map(v => `<button class="action v-btn" data-vid="${v.id}" onclick="chooseVersion('${v.id}')">${v.text}</button>`).join('');
   root.innerHTML = `
     ${clientBrief()}
     ${hudBarHtml()}
@@ -2090,7 +2089,7 @@ function renderVersion() {
       ${buttons}
     </div>
     ${getMentorHtml()}
-  `; 
+  `;
 }
 
 function renderReview() {
